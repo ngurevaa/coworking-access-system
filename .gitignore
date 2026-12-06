@@ -1,0 +1,22 @@
+# Local configuration
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Go build and test output
+/backend/bin/
+*.test
+*.coverprofile
+
+# Frontend dependencies and build output
+node_modules/
+/frontend/dist/
+/frontend/coverage/
+*.tsbuildinfo
+
+# Local tools and logs
+.DS_Store
+.idea/
+.vscode/
+*.log
