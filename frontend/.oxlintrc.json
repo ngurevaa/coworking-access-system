@@ -1,0 +1,256 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": [
+        "unicorn",
+        "typescript",
+        "oxc"
+    ],
+    "jsPlugins": [
+        "eslint-plugin-simple-import-sort",
+        {
+            "name": "stylistic",
+            "specifier": "@stylistic/eslint-plugin"
+        },
+        {
+            "name": "import-x-js",
+            "specifier": "eslint-plugin-import-x"
+        },
+        {
+            "name": "project-lint",
+            "specifier": "./lint/index.mjs"
+        }
+    ],
+    "categories": {
+        "correctness": "error",
+        "suspicious": "warn",
+        "perf": "warn"
+    },
+    "rules": {
+        "no-console": [
+            "error",
+            {
+                "allow": [
+                    "warn",
+                    "error"
+                ]
+            }
+        ],
+        "no-debugger": "warn",
+        "no-alert": "off",
+        "no-param-reassign": [
+            "warn",
+            {
+                "props": true,
+                "ignorePropertyModificationsFor": [
+                    "acc",
+                    "accumulator",
+                    "e",
+                    "state"
+                ],
+                "ignorePropertyModificationsForRegex": [
+                    "Acc$",
+                    "Var$"
+                ]
+            }
+        ],
+        "no-shadow": [
+            "error",
+            {
+                "allow": [
+                    "state"
+                ]
+            }
+        ],
+        "no-underscore-dangle": "off",
+        "no-continue": "off",
+        "guard-for-in": "off",
+        "curly": [
+            "error",
+            "all"
+        ],
+        "prefer-template": "off",
+        "prefer-destructuring": "off",
+        "arrow-body-style": [
+            "warn",
+            "as-needed",
+            {
+                "requireReturnForObjectLiteral": false
+            }
+        ],
+        "no-unused-vars": [
+            "error",
+            {
+                "args": "after-used"
+            }
+        ],
+        "typescript/consistent-type-imports": [
+            "warn",
+            {
+                "prefer": "type-imports"
+            }
+        ],
+        "typescript/consistent-type-definitions": [
+            "warn",
+            "interface"
+        ],
+        "typescript/no-unused-vars": "off",
+        "simple-import-sort/imports": [
+            "warn",
+            {
+                "groups": [
+                    [
+                        "^@util-components/",
+                        "^@layouts/",
+                        "^(.*).vue$"
+                    ],
+                    [
+                        "^vue",
+                        "^@vueuse",
+                        "^vitest"
+                    ],
+                    [
+                        "^(.*)/plugins/",
+                        "^(.*)/directives/"
+                    ],
+                    [
+                        "^@composables/",
+                        "^(.*)/composables/"
+                    ],
+                    [
+                        "^@utils/",
+                        "^(.*)/utils/",
+                        "^@helpers/",
+                        "^(.*)/helpers/"
+                    ],
+                    [
+                        "^@entities/",
+                        "^(.*)/entities/"
+                    ],
+                    [
+                        "^(.*)/api/"
+                    ],
+                    [
+                        "^@consts/",
+                        "^(.*)/consts?/",
+                        "^(.*)/constants/"
+                    ],
+                    [
+                        "^(.*)/types/",
+                        "^(.*)/dto/"
+                    ]
+                ]
+            }
+        ],
+        "simple-import-sort/exports": "warn",
+        "stylistic/quotes": [
+            "warn",
+            "single",
+            {
+                "avoidEscape": false
+            }
+        ],
+        "stylistic/indent": [
+            "warn",
+            4,
+            {
+                "SwitchCase": 1,
+                "VariableDeclarator": 1,
+                "outerIIFEBody": 1,
+                "FunctionDeclaration": {
+                    "parameters": 1,
+                    "body": 1
+                },
+                "FunctionExpression": {
+                    "parameters": 1,
+                    "body": 1
+                },
+                "CallExpression": {
+                    "arguments": 1
+                },
+                "ArrayExpression": 1,
+                "ObjectExpression": 1,
+                "ImportDeclaration": 1,
+                "flatTernaryExpressions": false,
+                "ignoreComments": false
+            }
+        ],
+        "stylistic/max-len": [
+            "warn",
+            {
+                "code": 120
+            }
+        ],
+        "stylistic/spaced-comment": "off",
+        "stylistic/no-tabs": "off",
+        "stylistic/template-curly-spacing": "off",
+        "stylistic/arrow-parens": "off",
+        "stylistic/member-delimiter-style": "warn",
+        "stylistic/comma-dangle": [
+            "warn",
+            "always-multiline"
+        ],
+        "stylistic/object-curly-spacing": [
+            "warn",
+            "always"
+        ],
+        "stylistic/semi": [
+            "warn",
+            "always"
+        ],
+        "stylistic/comma-spacing": [
+            "warn",
+            {
+                "before": false,
+                "after": true
+            }
+        ],
+        "oxc/no-map-spread": "off",
+        "import-x-js/no-useless-path-segments": [
+            "error",
+            {
+                "noUselessIndex": false
+            }
+        ],
+        "import-x-js/order": "off",
+        "import-x-js/prefer-default-export": "off",
+        "import-x-js/no-rename-default": "off",
+        "typescript/ban-ts-comment": "error",
+        "no-array-constructor": "off",
+        "typescript/no-array-constructor": "error",
+        "typescript/no-duplicate-enum-values": "error",
+        "typescript/no-empty-object-type": "error",
+        "typescript/no-explicit-any": "error",
+        "typescript/no-extra-non-null-assertion": "error",
+        "typescript/no-misused-new": "error",
+        "typescript/no-namespace": "error",
+        "typescript/no-non-null-asserted-optional-chain": "error",
+        "typescript/no-require-imports": "error",
+        "typescript/no-this-alias": "error",
+        "typescript/no-unnecessary-type-constraint": "error",
+        "typescript/no-unsafe-declaration-merging": "error",
+        "typescript/no-unsafe-function-type": "error",
+        "no-unused-expressions": "off",
+        "typescript/no-unused-expressions": "error",
+        "typescript/no-wrapper-object-types": "error",
+        "typescript/prefer-as-const": "error",
+        "typescript/prefer-namespace-keyword": "error",
+        "typescript/triple-slash-reference": "error",
+        "vue/prop-name-casing": [
+            "error",
+            "camelCase"
+        ],
+        "project-lint/import-variables-newline": "warn",
+        "project-lint/kebab-case-custom-event": "warn"
+    },
+    "overrides": [
+        {
+            "files": [
+                "*.vue"
+            ],
+            "rules": {
+                "no-unused-vars": "off",
+                "typescript/no-unused-vars": "off"
+            }
+        }
+    ]
+}
