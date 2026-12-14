@@ -27,6 +27,7 @@ func Register(mux *http.ServeMux, service *Service, secure bool) {
 	mux.HandleFunc("GET /api/admin/users", h.listUsers)
 	mux.HandleFunc("GET /api/admin/employee-requests", h.listRequests)
 	mux.Handle("PATCH /api/admin/employee-requests/{id}", csrf.Handler(http.HandlerFunc(h.decideRequest)))
+	mux.HandleFunc("GET /api/rooms", h.listRooms)
 }
 
 func (h handler) login(w http.ResponseWriter, r *http.Request) {
