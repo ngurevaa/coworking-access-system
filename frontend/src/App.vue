@@ -1,5 +1,9 @@
+<script setup lang="ts">
+import LoginPage from './pages/login';
+
+defineOptions({ name: 'App' });
+</script>
+
 <template>
-    <div>
-        <p>Система доступа в коворкинг</p>
-    </div>
+    <LoginPage />
 </template>

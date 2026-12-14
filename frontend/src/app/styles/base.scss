@@ -1,0 +1,29 @@
+@use 'sass:map';
+@use '@/shared/styles/tokens.scss' as theme;
+
+body {
+    min-height: 100dvh;
+    margin: 0;
+
+    color: map.get(theme.$tokens, 'c-text');
+    font: 16px / 1.5 map.get(theme.$tokens, 'font-base');
+
+    background: map.get(theme.$tokens, 'c-bg');
+}
+
+button,
+input {
+    box-sizing: border-box;
+
+    color: inherit;
+    font: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
