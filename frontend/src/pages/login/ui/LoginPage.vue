@@ -5,14 +5,23 @@ import {
     watch,
 } from 'vue';
 
+import type { ILoginPayload } from '../api/dto/auth';
+
 import { LoginForm } from '../@features/login-form';
-import { useLoginPage } from '../model/useLoginPage';
+import type { useLoginPage } from '../model/useLoginPage';
 import { UiButton } from '@/shared/ui/button';
 
-defineOptions({ name: 'LoginPage' });
+interface IProps {
+    session: ReturnType<typeof useLoginPage>;
+}
+
+const { session } = defineProps<IProps>();
+
+const emit = defineEmits<{
+    login: [payload: ILoginPayload];
+}>();
 
 const {
-    user,
     error,
     isLoading,
     isRegistration,
@@ -20,10 +29,8 @@ const {
     switchForm,
     hasSessionCheckFailed,
     restoreSession,
-    submitLogin,
     submitRegistration,
-    submitLogout,
-} = useLoginPage();
+} = session;
 
 const email = ref('');
 const title = useTemplateRef('title');
@@ -47,19 +54,14 @@ watch(isRegistration, () => title.value?.focus(), { flush: 'post' });
                     aria-level="1"
                     tabindex="-1"
                 >
-                    <template v-if="user">Личный кабинет</template>
-                    <template v-else-if="isRegistration">Регистрация</template>
+                    <template v-if="isRegistration">Регистрация</template>
                     <template v-else>Вход в коворкинг</template>
                 </p>
 
                 <div
-                    v-if="user || hasSessionCheckFailed"
+                    v-if="hasSessionCheckFailed"
                     class="login-page__content"
                 >
-                    <div v-if="user">
-                        <p class="login-page__name">{{ user.name }}</p>
-                        <p class="login-page__email">{{ user.email }}</p>
-                    </div>
                     <p
                         v-if="error"
                         class="login-page__error"
@@ -70,9 +72,9 @@ watch(isRegistration, () => title.value?.focus(), { flush: 'post' });
                     <UiButton
                         :loading="isLoading"
                         block
-                        @click="user ? submitLogout() : restoreSession()"
+                        @click="restoreSession"
                     >
-                        {{ user ? 'Выйти' : 'Повторить проверку' }}
+                        Повторить проверку
                     </UiButton>
                 </div>
                 <template v-else>
@@ -89,7 +91,7 @@ watch(isRegistration, () => title.value?.focus(), { flush: 'post' });
                         :is-registration="isRegistration"
                         :error="error"
                         :loading="isLoading"
-                        @submit="submitLogin"
+                        @submit="emit('login', $event)"
                         @register="submitRegistration"
                     />
                     <UiButton
@@ -132,15 +134,12 @@ watch(isRegistration, () => title.value?.focus(), { flush: 'post' });
 .login-page__brand,
 .login-page__intro,
 .login-page__title,
-.login-page__name,
-.login-page__email,
 .login-page__error,
 .login-page__message {
     margin: 0;
 }
 
-.login-page__brand,
-.login-page__name {
+.login-page__brand {
     font-weight: 600;
 }
 
@@ -184,7 +183,6 @@ watch(isRegistration, () => title.value?.focus(), { flush: 'post' });
     line-height: 1.2;
 }
 
-.login-page__email,
 .login-page__message {
     color: map.get(theme.$tokens, 'c-text-muted');
     font-size: 14px;
