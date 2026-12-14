@@ -21,6 +21,7 @@ func Register(mux *http.ServeMux, service *Service, secure bool) {
 	mux.Handle("POST /api/auth/login", csrf.Handler(http.HandlerFunc(h.login)))
 	mux.Handle("POST /api/auth/logout", csrf.Handler(http.HandlerFunc(h.logout)))
 	mux.HandleFunc("GET /api/auth/me", h.me)
+	mux.Handle("POST /api/auth/register", csrf.Handler(http.HandlerFunc(h.register)))
 }
 
 func (h handler) login(w http.ResponseWriter, r *http.Request) {
@@ -28,10 +29,7 @@ func (h handler) login(w http.ResponseWriter, r *http.Request) {
 		Email    string `json:"email"`
 		Password string `json:"password"`
 	}
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(&input); err != nil || decoder.Decode(new(any)) != io.EOF {
-		fail(w, http.StatusBadRequest, "Некорректный запрос")
+	if !readJSON(w, r, &input) {
 		return
 	}
 	user, token, err := h.service.login(r.Context(), input.Email, input.Password, sessionToken(r))
@@ -99,4 +97,39 @@ func fail(w http.ResponseWriter, status int, message string) {
 func serverError(w http.ResponseWriter, err error) {
 	log.Printf("auth: %v", err)
 	fail(w, http.StatusInternalServerError, "Ошибка сервера")
+}
+
+func readJSON(w http.ResponseWriter, r *http.Request, input any) bool {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(input); err != nil || decoder.Decode(new(any)) != io.EOF {
+		fail(w, http.StatusBadRequest, "Некорректный запрос")
+		return false
+	}
+	return true
+}
+
+func (h handler) register(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Name     string `json:"name"`
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if !readJSON(w, r, &input) {
+		return
+	}
+	err := h.service.register(r.Context(), input.Email, input.Name, input.Password)
+	switch {
+	case errors.Is(err, errInvalidAccount):
+		fail(w, http.StatusBadRequest, "Проверьте имя, email и длину пароля")
+	case errors.Is(err, errEmailTaken):
+		fail(w, http.StatusConflict, "Этот email уже зарегистрирован")
+	case errors.Is(err, errBusy):
+		fail(w, http.StatusTooManyRequests, "Попробуйте зарегистрироваться чуть позже")
+	case err != nil:
+		serverError(w, err)
+	default:
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusCreated)
+	}
 }

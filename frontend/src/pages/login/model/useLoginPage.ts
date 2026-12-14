@@ -7,17 +7,21 @@ import {
     getCurrentUser,
     login,
     logout,
+    register,
 } from '../api/auth';
 
 import type {
     ICurrentUserResponse,
     ILoginPayload,
+    IRegisterPayload,
 } from '../api/dto/auth';
 
 export function useLoginPage() {
     const user = ref<ICurrentUserResponse>();
     const error = ref('');
     const isLoading = ref(true);
+    const isRegistration = ref(false);
+    const registrationDone = ref(false);
     const hasSessionCheckFailed = ref(false);
 
     async function run(action: () => Promise<void>, fallback: string) {
@@ -27,7 +31,7 @@ export function useLoginPage() {
         try {
             await action();
         } catch (reason) {
-            error.value = reason instanceof Error ? reason.message : fallback;
+            error.value = reason instanceof Error && !(reason instanceof TypeError) ? reason.message : fallback;
         } finally {
             isLoading.value = false;
         }
@@ -57,9 +61,24 @@ export function useLoginPage() {
         }, 'Не удалось войти');
     }
 
+    function switchForm() {
+        error.value = '';
+        registrationDone.value = false;
+        isRegistration.value = !isRegistration.value;
+    }
+
+    function submitRegistration(payload: IRegisterPayload) {
+        return run(async () => {
+            await register(payload);
+            isRegistration.value = false;
+            registrationDone.value = true;
+        }, 'Не удалось зарегистрироваться');
+    }
+
     function submitLogout() {
         return run(async () => {
             await logout();
+            registrationDone.value = false;
             user.value = undefined;
         }, 'Не удалось выйти');
     }
@@ -70,9 +89,13 @@ export function useLoginPage() {
         user,
         error,
         isLoading,
+        isRegistration,
+        registrationDone,
+        switchForm,
         hasSessionCheckFailed,
         restoreSession,
         submitLogin,
+        submitRegistration,
         submitLogout,
     };
 }

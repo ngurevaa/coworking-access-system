@@ -1,34 +1,59 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
-import type { ILoginPayload } from '../../../api/dto/auth';
+import type {
+    ILoginPayload,
+    IRegisterPayload,
+} from '../../../api/dto/auth';
 
 import { UiButton } from '@/shared/ui/button';
 import { UiInput } from '@/shared/ui/input';
 import { UiPasswordInput } from '@/shared/ui/password-input';
 
-defineOptions({ name: 'LoginForm' });
-
 interface IProps {
     loading: boolean;
     error: string;
+    isRegistration: boolean;
 }
 
-defineProps<IProps>();
+const {
+    loading,
+    error,
+    isRegistration,
+} = defineProps<IProps>();
 
 const emit = defineEmits<{
     submit: [payload: ILoginPayload];
+    register: [payload: IRegisterPayload];
 }>();
 
-const email = ref('');
+const email = defineModel<string>('email', { required: true });
+const name = ref('');
 const password = ref('');
+const passwordError = ref('');
 
 function onSubmit() {
-    emit('submit', {
-        email: email.value,
-        password: password.value,
-    });
-    password.value = '';
+    if (loading) {
+        return;
+    }
+    if (isRegistration) {
+        const length = new TextEncoder().encode(password.value).length;
+        if (length < 12 || length > 72) {
+            passwordError.value = 'Пароль должен занимать от 12 до 72 байт';
+            return;
+        }
+        emit('register', {
+            name: name.value,
+            email: email.value,
+            password: password.value,
+        });
+    } else {
+        emit('submit', {
+            email: email.value,
+            password: password.value,
+        });
+        password.value = '';
+    }
 }
 </script>
 
@@ -38,28 +63,34 @@ function onSubmit() {
         @submit.prevent="onSubmit"
     >
         <UiInput
+            v-if="isRegistration"
+            v-model="name"
+            autocomplete="name"
+            label="Имя"
+            maxlength="100"
+            :disabled="loading"
+            required
+        />
+        <UiInput
             v-model="email"
             autocomplete="username"
             label="Электронная почта"
             placeholder="name@example.com"
             type="email"
+            maxlength="254"
             :disabled="loading"
             required
         />
         <UiPasswordInput
             v-model="password"
-            autocomplete="current-password"
+            :autocomplete="isRegistration ? 'new-password' : 'current-password'"
             label="Пароль"
+            :hint="isRegistration ? '12–72 байта. Кириллица и эмодзи занимают больше одного байта.' : undefined"
+            :error="passwordError"
             :disabled="loading"
             required
+            @update:model-value="passwordError = ''"
         />
-        <UiButton
-            type="submit"
-            :loading="loading"
-            block
-        >
-            Войти
-        </UiButton>
         <p
             v-if="error"
             class="login-form__error"
@@ -67,6 +98,13 @@ function onSubmit() {
         >
             {{ error }}
         </p>
+        <UiButton
+            type="submit"
+            :loading="loading"
+            block
+        >
+            {{ isRegistration ? 'Создать аккаунт' : 'Войти' }}
+        </UiButton>
     </form>
 </template>
 

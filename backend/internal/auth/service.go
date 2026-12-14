@@ -9,6 +9,7 @@ import (
 	"net/mail"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -18,7 +19,9 @@ const sessionTTL = 8 * time.Hour
 var (
 	errInvalidCredentials = errors.New("invalid credentials")
 	errUnauthenticated    = errors.New("unauthenticated")
-	errBusy               = errors.New("login capacity exceeded")
+	errBusy               = errors.New("password processing capacity exceeded")
+	errInvalidAccount     = errors.New("provide a valid email, a name and a password of 12 to 72 bytes")
+	errEmailTaken         = errors.New("email already registered")
 )
 
 type User struct {
@@ -29,9 +32,9 @@ type User struct {
 }
 
 type Service struct {
-	store      PostgresStore
-	dummyHash  []byte
-	loginSlots chan struct{}
+	store         PostgresStore
+	dummyHash     []byte
+	passwordSlots chan struct{}
 }
 
 func NewService(store PostgresStore) (*Service, error) {
@@ -40,23 +43,38 @@ func NewService(store PostgresStore) (*Service, error) {
 		return nil, err
 	}
 	return &Service{
-		store:      store,
-		dummyHash:  hash,
-		loginSlots: make(chan struct{}, 4),
+		store:         store,
+		dummyHash:     hash,
+		passwordSlots: make(chan struct{}, 4),
 	}, nil
 }
 
 func (s *Service) CreateEmployee(ctx context.Context, email, name, password string) error {
+	return s.createUser(ctx, email, name, password, "employee")
+}
+
+func (s *Service) register(ctx context.Context, email, name, password string) error {
+	return s.createUser(ctx, email, name, password, "guest")
+}
+
+func (s *Service) createUser(ctx context.Context, email, name, password, role string) error {
 	email, name = normalizeEmail(email), strings.TrimSpace(name)
 	address, err := mail.ParseAddress(email)
-	if err != nil || address.Address != email || len(email) > 254 || name == "" || len(password) < 12 || len(password) > 72 {
-		return errors.New("provide a valid email, a name and a password of 12 to 72 bytes")
+	if err != nil || address.Address != email || len(email) > 254 || name == "" ||
+		utf8.RuneCountInString(name) > 100 || strings.ContainsRune(name, 0) || len(password) < 12 || len(password) > 72 {
+		return errInvalidAccount
+	}
+	select {
+	case s.passwordSlots <- struct{}{}:
+		defer func() { <-s.passwordSlots }()
+	default:
+		return errBusy
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		return err
 	}
-	return s.store.createEmployee(ctx, email, name, string(hash))
+	return s.store.createUser(ctx, email, name, string(hash), role)
 }
 
 func (s *Service) login(ctx context.Context, email, password, previousToken string) (User, string, error) {
@@ -82,8 +100,8 @@ func (s *Service) authenticate(ctx context.Context, email, password string) (Use
 		return User{}, errInvalidCredentials
 	}
 	select {
-	case s.loginSlots <- struct{}{}:
-		defer func() { <-s.loginSlots }()
+	case s.passwordSlots <- struct{}{}:
+		defer func() { <-s.passwordSlots }()
 	default:
 		return User{}, errBusy
 	}

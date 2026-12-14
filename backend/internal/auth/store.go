@@ -36,8 +36,14 @@ func Migrate(ctx context.Context, db *pgxpool.Pool) error {
 	})
 }
 
-func (s PostgresStore) createEmployee(ctx context.Context, email, name, hash string) error {
-	_, err := s.db.Exec(ctx, "INSERT INTO users (email, name, password_hash, role) VALUES ($1, $2, $3, 'employee')", email, name, hash)
+func (s PostgresStore) createUser(ctx context.Context, email, name, hash, role string) error {
+	result, err := s.db.Exec(ctx, `
+  INSERT INTO users (email, name, password_hash, role) VALUES ($1, $2, $3, $4)
+  ON CONFLICT (email) DO NOTHING
+ `, email, name, hash, role)
+	if err == nil && result.RowsAffected() == 0 {
+		return errEmailTaken
+	}
 	return err
 }
 
