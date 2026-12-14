@@ -53,6 +53,10 @@ func (s *Service) CreateEmployee(ctx context.Context, email, name, password stri
 	return s.createUser(ctx, email, name, password, "employee")
 }
 
+func (s *Service) CreateAdmin(ctx context.Context, email, name, password string) error {
+	return s.createUser(ctx, email, name, password, "admin")
+}
+
 func (s *Service) register(ctx context.Context, email, name, password string) error {
 	return s.createUser(ctx, email, name, password, "guest")
 }
