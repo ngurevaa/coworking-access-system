@@ -14,3 +14,16 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 
 CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions (expires_at);
+
+CREATE TABLE IF NOT EXISTS employee_requests (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id bigint NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    decided_at timestamptz,
+    decided_by bigint REFERENCES users(id),
+    CHECK (
+        (status = 'pending' AND decided_at IS NULL AND decided_by IS NULL) OR
+        (status <> 'pending' AND decided_at IS NOT NULL AND decided_by IS NOT NULL)
+    )
+);

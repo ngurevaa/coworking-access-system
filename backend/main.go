@@ -20,8 +20,8 @@ func main() {
 }
 
 func run(args []string) error {
-	if len(args) != 0 && (len(args) != 3 || args[0] != "create-employee") {
-		return errors.New("usage: go run . [create-employee EMAIL NAME]")
+	if len(args) != 0 && (len(args) != 3 || (args[0] != "create-employee" && args[0] != "create-admin")) {
+		return errors.New("usage: go run . [create-employee|create-admin EMAIL NAME]")
 	}
 
 	dsn := os.Getenv("DATABASE_URL")
@@ -43,10 +43,14 @@ func run(args []string) error {
 		return fmt.Errorf("initialize authentication: %w", err)
 	}
 	if len(args) != 0 {
-		if err := service.CreateEmployee(ctx, args[1], args[2], os.Getenv("EMPLOYEE_PASSWORD")); err != nil {
-			return fmt.Errorf("create employee: %w", err)
+		create, passwordVar := service.CreateEmployee, "EMPLOYEE_PASSWORD"
+		if args[0] == "create-admin" {
+			create, passwordVar = service.CreateAdmin, "ADMIN_PASSWORD"
 		}
-		log.Print("Employee created")
+		if err := create(ctx, args[1], args[2], os.Getenv(passwordVar)); err != nil {
+			return fmt.Errorf("%s: %w", args[0], err)
+		}
+		log.Print("Account created")
 		return nil
 	}
 	cancel()
