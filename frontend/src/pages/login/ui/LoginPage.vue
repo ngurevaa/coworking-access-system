@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import {
+    ref,
+    useTemplateRef,
+    watch,
+} from 'vue';
+
 import { LoginForm } from '../@features/login-form';
 import { useLoginPage } from '../model/useLoginPage';
 import { UiButton } from '@/shared/ui/button';
@@ -9,11 +15,20 @@ const {
     user,
     error,
     isLoading,
+    isRegistration,
+    registrationDone,
+    switchForm,
     hasSessionCheckFailed,
     restoreSession,
     submitLogin,
+    submitRegistration,
     submitLogout,
 } = useLoginPage();
+
+const email = ref('');
+const title = useTemplateRef('title');
+
+watch(isRegistration, () => title.value?.focus(), { flush: 'post' });
 </script>
 
 <template>
@@ -25,7 +40,17 @@ const {
 
         <div class="login-page__main">
             <div class="login-page__card">
-                <p class="login-page__title">{{ user ? 'Личный кабинет' : 'Вход в коворкинг' }}</p>
+                <p
+                    ref="title"
+                    class="login-page__title"
+                    role="heading"
+                    aria-level="1"
+                    tabindex="-1"
+                >
+                    <template v-if="user">Личный кабинет</template>
+                    <template v-else-if="isRegistration">Регистрация</template>
+                    <template v-else>Вход в коворкинг</template>
+                </p>
 
                 <div
                     v-if="user || hasSessionCheckFailed"
@@ -50,12 +75,32 @@ const {
                         {{ user ? 'Выйти' : 'Повторить проверку' }}
                     </UiButton>
                 </div>
-                <LoginForm
-                    v-else
-                    :error="error"
-                    :loading="isLoading"
-                    @submit="submitLogin"
-                />
+                <template v-else>
+                    <p
+                        v-if="registrationDone"
+                        class="login-page__message"
+                        role="status"
+                    >
+                        Аккаунт создан. Войдите с указанным паролем.
+                    </p>
+                    <LoginForm
+                        :key="String(isRegistration)"
+                        v-model:email="email"
+                        :is-registration="isRegistration"
+                        :error="error"
+                        :loading="isLoading"
+                        @submit="submitLogin"
+                        @register="submitRegistration"
+                    />
+                    <UiButton
+                        variant="secondary"
+                        :disabled="isLoading"
+                        block
+                        @click="switchForm"
+                    >
+                        {{ isRegistration ? 'Вернуться ко входу' : 'Зарегистрироваться' }}
+                    </UiButton>
+                </template>
             </div>
         </div>
     </div>
@@ -89,7 +134,8 @@ const {
 .login-page__title,
 .login-page__name,
 .login-page__email,
-.login-page__error {
+.login-page__error,
+.login-page__message {
     margin: 0;
 }
 
@@ -138,7 +184,8 @@ const {
     line-height: 1.2;
 }
 
-.login-page__email {
+.login-page__email,
+.login-page__message {
     color: map.get(theme.$tokens, 'c-text-muted');
     font-size: 14px;
     overflow-wrap: anywhere;
