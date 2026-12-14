@@ -6,6 +6,7 @@ import {
 
 import AccountPage from './pages/account';
 import AdminPage from './pages/admin';
+import RoomsPage from './pages/rooms';
 import type { ILoginPayload } from './pages/login';
 import LoginPage, { useLoginPage } from './pages/login';
 import { UiButton } from '@/shared/ui/button';
@@ -19,7 +20,10 @@ const {
     submitLogout,
 } = session;
 
-const isAdminPage = window.location.pathname.replace(/\/$/, '') === '/admin';
+const currentPath = window.location.pathname.replace(/\/$/, '') || '/';
+const isAdminPage = currentPath === '/admin';
+const isRoomsPage = currentPath === '/' || currentPath === '/rooms';
+const isAccountPage = currentPath === '/account';
 const main = useTemplateRef('main');
 
 async function signIn(payload: ILoginPayload) {
@@ -32,6 +36,7 @@ async function signIn(payload: ILoginPayload) {
 
 async function signOut() {
     await submitLogout();
+    window.sessionStorage.removeItem('coworking.selectedRoomId');
     if (isAdminPage && !user.value) {
         window.location.replace('/');
     }
@@ -56,8 +61,12 @@ async function signOut() {
             <nav aria-label="Основное меню">
                 <a
                     href="/"
-                    :aria-current="isAdminPage ? undefined : 'page'"
-                >Кабинет</a>
+                    :aria-current="isRoomsPage ? 'page' : undefined"
+                >Помещения</a>
+                <a
+                    href="/account"
+                    :aria-current="isAccountPage ? 'page' : undefined"
+                >Личный кабинет</a>
                 <a
                     v-if="user.role === 'admin'"
                     href="/admin"
@@ -84,8 +93,12 @@ async function signOut() {
             >
                 {{ error }}
             </p>
+            <RoomsPage
+                v-if="isRoomsPage"
+                :role="user.role"
+            />
             <AccountPage
-                v-if="!isAdminPage"
+                v-else-if="isAccountPage"
                 :user="user"
                 @refresh-user="restoreSession"
             />
@@ -101,8 +114,10 @@ async function signOut() {
                 >
                     Доступ ограничен
                 </p>
-                <p class="page-note">Админка доступна только администраторам.</p>
-                <a href="/">В личный кабинет</a>
+                <p class="page-note">
+                    {{ isAdminPage ? 'Админка доступна только администраторам.' : 'Такой страницы нет.' }}
+                </p>
+                <a href="/">Перейти к помещениям</a>
             </div>
         </main>
     </div>
