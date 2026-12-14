@@ -1,0 +1,28 @@
+{
+  "name": "Coworking Access System",
+  "dockerComposeFile": [
+    "../compose.yaml",
+    "compose.yaml"
+  ],
+  "service": "workspace",
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "stopCompose",
+  "forwardPorts": [5173, 8080],
+  "portsAttributes": {
+    "5173": {
+      "label": "Frontend"
+    },
+    "8080": {
+      "label": "API"
+    }
+  },
+  "postCreateCommand": "npm ci --prefix frontend && go -C backend mod download",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "golang.Go",
+        "Vue.volar"
+      ]
+    }
+  }
+}
