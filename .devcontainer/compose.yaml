@@ -1,0 +1,22 @@
+services:
+  workspace:
+    build:
+      context: .
+      dockerfile: .devcontainer/Dockerfile
+    command: sleep infinity
+    volumes:
+      - .:/workspace:cached
+      - frontend-node-modules:/workspace/frontend/node_modules
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-coworking}:${POSTGRES_PASSWORD:-coworking-local}@postgres:5432/${POSTGRES_DB:-coworking}?sslmode=disable
+      COOKIE_SECURE: "false"
+      HTTP_ADDR: 0.0.0.0:8080
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  frontend-node-modules:

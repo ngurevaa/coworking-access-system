@@ -27,3 +27,54 @@ CREATE TABLE IF NOT EXISTS employee_requests (
         (status <> 'pending' AND decided_at IS NOT NULL AND decided_by IS NOT NULL)
     )
 );
+
+CREATE TABLE IF NOT EXISTS rooms (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name text NOT NULL UNIQUE,
+    capacity integer NOT NULL CHECK (capacity > 0),
+    employee_reserved_seats integer NOT NULL DEFAULT 0
+        CHECK (employee_reserved_seats >= 0 AND employee_reserved_seats <= capacity),
+    active boolean NOT NULL DEFAULT true
+);
+
+CREATE TABLE IF NOT EXISTS room_access_rules (
+    room_id bigint NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+    role text NOT NULL CHECK (role IN ('guest', 'employee')),
+    PRIMARY KEY (room_id, role)
+);
+
+-- Update the original demo room in existing local databases while keeping its ID.
+UPDATE rooms
+SET name = 'Тихая зона', capacity = 6, employee_reserved_seats = 2
+WHERE name = 'Зона сотрудников' AND capacity = 8 AND employee_reserved_seats = 8
+    AND NOT EXISTS (SELECT 1 FROM rooms WHERE name = 'Тихая зона');
+
+INSERT INTO rooms (name, capacity, employee_reserved_seats)
+VALUES
+    ('Общая рабочая зона', 20, 8),
+    ('Тихая зона', 6, 2)
+ON CONFLICT (name) DO NOTHING;
+
+INSERT INTO room_access_rules (room_id, role)
+SELECT id, 'guest' FROM rooms WHERE name IN ('Общая рабочая зона', 'Тихая зона')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO room_access_rules (room_id, role)
+SELECT id, 'employee' FROM rooms WHERE name IN ('Общая рабочая зона', 'Тихая зона')
+ON CONFLICT DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS room_visits (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    room_id bigint NOT NULL REFERENCES rooms(id),
+    user_id bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role_at_entry text NOT NULL CHECK (role_at_entry IN ('admin', 'employee', 'guest')),
+    entered_at timestamptz NOT NULL DEFAULT now(),
+    exited_at timestamptz,
+    CHECK (exited_at IS NULL OR exited_at >= entered_at)
+);
+
+CREATE INDEX IF NOT EXISTS room_visits_active_by_room
+    ON room_visits (room_id) WHERE exited_at IS NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS room_visits_one_active_per_user
+    ON room_visits (user_id) WHERE exited_at IS NULL;

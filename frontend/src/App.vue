@@ -8,6 +8,7 @@ import AccountPage from './pages/account';
 import AdminPage from './pages/admin';
 import type { ILoginPayload } from './pages/login';
 import LoginPage, { useLoginPage } from './pages/login';
+import RoomsPage from './pages/rooms';
 import { UiButton } from '@/shared/ui/button';
 
 const session = useLoginPage();
@@ -19,7 +20,10 @@ const {
     submitLogout,
 } = session;
 
-const isAdminPage = window.location.pathname.replace(/\/$/, '') === '/admin';
+const currentPath = window.location.pathname.replace(/\/$/, '') || '/';
+const isAdminPage = currentPath === '/admin';
+const isRoomsPage = currentPath === '/' || currentPath === '/rooms';
+const isAccountPage = currentPath === '/account';
 const main = useTemplateRef('main');
 
 async function signIn(payload: ILoginPayload) {
@@ -32,8 +36,11 @@ async function signIn(payload: ILoginPayload) {
 
 async function signOut() {
     await submitLogout();
-    if (isAdminPage && !user.value) {
-        window.location.replace('/');
+    if (!user.value) {
+        window.sessionStorage.removeItem('coworking.selectedRoomId');
+        if (isAdminPage) {
+            window.location.replace('/');
+        }
     }
 }
 </script>
@@ -54,8 +61,12 @@ async function signOut() {
                 >
                     <a
                         href="/"
-                        :aria-current="isAdminPage ? undefined : 'page'"
-                    >Кабинет</a>
+                        :aria-current="isRoomsPage ? 'page' : undefined"
+                    >Помещения</a>
+                    <a
+                        href="/account"
+                        :aria-current="isAccountPage ? 'page' : undefined"
+                    >Личный кабинет</a>
                     <a
                         v-if="user.role === 'admin'"
                         href="/admin"
@@ -92,12 +103,16 @@ async function signOut() {
                 >
                     {{ error }}
                 </p>
+                <RoomsPage
+                    v-if="isRoomsPage"
+                    :role="user.role"
+                />
                 <AccountPage
-                    v-if="!isAdminPage"
+                    v-else-if="isAccountPage"
                     :user="user"
                     @refresh-user="restoreSession"
                 />
-                <AdminPage v-else-if="user.role === 'admin'" />
+                <AdminPage v-else-if="isAdminPage && user.role === 'admin'" />
                 <div
                     v-else
                     class="workspace"
@@ -107,10 +122,13 @@ async function signOut() {
                         aria-level="1"
                         class="page-title"
                     >
-                        Доступ ограничен
+                        {{ isAdminPage ? 'Доступ ограничен' : 'Страница не найдена' }}
                     </p>
-                    <p class="page-note">Админка доступна только администраторам.</p>
-                    <a href="/">В личный кабинет</a>
+                    <p
+                        v-if="isAdminPage"
+                        class="page-note"
+                    >Админка доступна только администраторам.</p>
+                    <a href="/">Перейти к помещениям</a>
                 </div>
             </template>
         </main>
