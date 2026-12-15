@@ -61,12 +61,32 @@ func (s *Service) register(ctx context.Context, email, name, password string) er
 	return s.createUser(ctx, email, name, password, "guest")
 }
 
+type accountFieldError struct {
+	field   string
+	message string
+}
+
+func (e *accountFieldError) Error() string { return e.message }
+
 func (s *Service) createUser(ctx context.Context, email, name, password, role string) error {
 	email, name = normalizeEmail(email), strings.TrimSpace(name)
 	address, err := mail.ParseAddress(email)
-	if err != nil || address.Address != email || len(email) > 254 || name == "" ||
-		utf8.RuneCountInString(name) > 100 || strings.ContainsRune(name, 0) || len(password) < 12 || len(password) > 72 {
+	switch {
+	case err != nil || address.Address != email || len(email) > 254:
+		return &accountFieldError{"email", "Введите адрес электронной почты, например name@example.com"}
+	case name == "" || strings.ContainsRune(name, 0):
+		return &accountFieldError{"name", "Введите имя"}
+	case utf8.RuneCountInString(name) > 100:
+		return &accountFieldError{"name", "Сократите имя до 100 символов"}
+	case role == "guest" && utf8.RuneCountInString(password) < 12:
+		return &accountFieldError{"password", "В пароле должно быть не меньше 12 символов"}
+	case len(password) < 12:
 		return errInvalidAccount
+	case len(password) > 72:
+		if role != "guest" {
+			return errInvalidAccount
+		}
+		return &accountFieldError{"password", "Пароль слишком длинный. Сократите его или замените часть символов латинскими буквами или цифрами"}
 	}
 	select {
 	case s.passwordSlots <- struct{}{}:

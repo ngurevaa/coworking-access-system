@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import {
+    nextTick,
+    ref,
+} from 'vue';
 
 import type {
     ILoginPayload,
+    IRegisterFieldError,
     IRegisterPayload,
 } from '../../../api/dto/auth';
 
@@ -14,34 +18,65 @@ interface IProps {
     loading: boolean;
     error: string;
     isRegistration: boolean;
+    fieldError?: IRegisterFieldError;
 }
 
 const {
     loading,
     error,
     isRegistration,
+    fieldError,
 } = defineProps<IProps>();
 
 const emit = defineEmits<{
     submit: [payload: ILoginPayload];
+    'clear-field-error': [field: keyof IRegisterPayload];
     register: [payload: IRegisterPayload];
 }>();
 
 const email = defineModel<string>('email', { required: true });
 const name = ref('');
 const password = ref('');
-const passwordError = ref('');
+const localError = ref<IRegisterFieldError>();
 
-function onSubmit() {
+const requiredMessages = {
+    name: 'Введите имя',
+    email: 'Введите адрес электронной почты',
+    password: 'Введите пароль',
+} as const satisfies Record<keyof IRegisterPayload, string>;
+
+function errorFor(field: keyof IRegisterPayload) {
+    if (localError.value?.field === field) {
+        return localError.value.error;
+    }
+    return fieldError?.field === field ? fieldError.error : undefined;
+}
+
+function clearError(field: keyof IRegisterPayload) {
+    if (localError.value?.field === field) {
+        localError.value = undefined;
+    }
+    emit('clear-field-error', field);
+}
+
+async function onSubmit(event: SubmitEvent) {
     if (loading) {
         return;
     }
+    const form = event.currentTarget as HTMLFormElement;
+    const invalid = form.querySelector<HTMLInputElement>('input:invalid');
+    if (invalid) {
+        const field = invalid.name as keyof IRegisterPayload;
+        const message = invalid.validity.typeMismatch
+            ? 'Введите адрес в формате name@example.com'
+            : requiredMessages[field];
+        localError.value = { field, error: message };
+        await nextTick();
+        invalid.focus();
+        return;
+    }
+    localError.value = undefined;
     if (isRegistration) {
-        const length = new TextEncoder().encode(password.value).length;
-        if (length < 12 || length > 72) {
-            passwordError.value = 'Пароль должен занимать от 12 до 72 байт';
-            return;
-        }
         emit('register', {
             name: name.value,
             email: email.value,
@@ -60,36 +95,43 @@ function onSubmit() {
 <template>
     <form
         class="login-form"
+        novalidate
         @submit.prevent="onSubmit"
     >
         <UiInput
             v-if="isRegistration"
             v-model="name"
             autocomplete="name"
+            name="name"
             label="Имя"
+            :error="errorFor('name')"
             maxlength="100"
             :disabled="loading"
             required
+            @update:model-value="clearError('name')"
         />
         <UiInput
             v-model="email"
             autocomplete="username"
+            name="email"
             label="Электронная почта"
-            placeholder="name@example.com"
+            :error="errorFor('email')"
             type="email"
             maxlength="254"
             :disabled="loading"
             required
+            @update:model-value="clearError('email')"
         />
         <UiPasswordInput
             v-model="password"
             :autocomplete="isRegistration ? 'new-password' : 'current-password'"
+            name="password"
             label="Пароль"
-            :hint="isRegistration ? '12–72 байта. Кириллица и эмодзи занимают больше одного байта.' : undefined"
-            :error="passwordError"
+            :hint="isRegistration ? 'Не меньше 12 символов.' : undefined"
+            :error="errorFor('password')"
             :disabled="loading"
             required
-            @update:model-value="passwordError = ''"
+            @update:model-value="clearError('password')"
         />
         <p
             v-if="error"

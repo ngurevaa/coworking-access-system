@@ -41,9 +41,9 @@ func (h handler) login(w http.ResponseWriter, r *http.Request) {
 	user, token, err := h.service.login(r.Context(), input.Email, input.Password, sessionToken(r))
 	switch {
 	case errors.Is(err, errInvalidCredentials):
-		fail(w, http.StatusUnauthorized, "Неверный email или пароль")
+		fail(w, http.StatusUnauthorized, "Неверный email или пароль. Проверьте адрес и раскладку клавиатуры")
 	case errors.Is(err, errBusy):
-		fail(w, http.StatusTooManyRequests, "Попробуйте войти чуть позже")
+		fail(w, http.StatusTooManyRequests, "Сервер занят. Попробуйте войти чуть позже")
 	case err != nil:
 		serverError(w, err)
 	default:
@@ -125,11 +125,15 @@ func (h handler) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	err := h.service.register(r.Context(), input.Email, input.Name, input.Password)
+	var invalid *accountFieldError
 	switch {
-	case errors.Is(err, errInvalidAccount):
-		fail(w, http.StatusBadRequest, "Проверьте имя, email и длину пароля")
+	case errors.As(err, &invalid):
+		respond(w, http.StatusBadRequest, map[string]string{"error": invalid.message, "field": invalid.field})
 	case errors.Is(err, errEmailTaken):
-		fail(w, http.StatusConflict, "Этот email уже зарегистрирован")
+		respond(w, http.StatusConflict, map[string]string{
+			"error": "Этот email уже зарегистрирован. Войдите с ним или укажите другой адрес",
+			"field": "email",
+		})
 	case errors.Is(err, errBusy):
 		fail(w, http.StatusTooManyRequests, "Попробуйте зарегистрироваться чуть позже")
 	case err != nil:

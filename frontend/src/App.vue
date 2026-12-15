@@ -6,9 +6,9 @@ import {
 
 import AccountPage from './pages/account';
 import AdminPage from './pages/admin';
-import RoomsPage from './pages/rooms';
 import type { ILoginPayload } from './pages/login';
 import LoginPage, { useLoginPage } from './pages/login';
+import RoomsPage from './pages/rooms';
 import { UiButton } from '@/shared/ui/button';
 
 const session = useLoginPage();
@@ -36,89 +36,101 @@ async function signIn(payload: ILoginPayload) {
 
 async function signOut() {
     await submitLogout();
-    window.sessionStorage.removeItem('coworking.selectedRoomId');
-    if (isAdminPage && !user.value) {
-        window.location.replace('/');
+    if (!user.value) {
+        window.sessionStorage.removeItem('coworking.selectedRoomId');
+        if (isAdminPage) {
+            window.location.replace('/');
+        }
     }
 }
 </script>
 
 <template>
-    <LoginPage
-        v-if="!user"
-        :session="session"
-        @login="signIn"
-    />
-    <div
-        v-else
-        class="workspace-shell"
-    >
+    <div class="workspace-shell">
         <a
             class="workspace-shell__skip"
             href="#workspace-main"
         >Перейти к содержимому</a>
-        <div class="workspace-shell__bar">
-            <nav aria-label="Основное меню">
-                <a
-                    href="/"
-                    :aria-current="isRoomsPage ? 'page' : undefined"
-                >Помещения</a>
-                <a
-                    href="/account"
-                    :aria-current="isAccountPage ? 'page' : undefined"
-                >Личный кабинет</a>
-                <a
-                    v-if="user.role === 'admin'"
-                    href="/admin"
-                    :aria-current="isAdminPage ? 'page' : undefined"
-                >Админка</a>
-            </nav>
-            <UiButton
-                variant="secondary"
-                :loading="isLoading"
-                @click="signOut"
-            >
-                Выйти
-            </UiButton>
-        </div>
+        <header class="workspace-shell__bar">
+            <div class="workspace-shell__inner">
+                <p class="workspace-shell__brand">Коворкинг</p>
+                <nav
+                    v-if="user"
+                    class="workspace-shell__nav"
+                    aria-label="Основное меню"
+                >
+                    <a
+                        href="/"
+                        :aria-current="isRoomsPage ? 'page' : undefined"
+                    >Помещения</a>
+                    <a
+                        href="/account"
+                        :aria-current="isAccountPage ? 'page' : undefined"
+                    >Личный кабинет</a>
+                    <a
+                        v-if="user.role === 'admin'"
+                        href="/admin"
+                        :aria-current="isAdminPage ? 'page' : undefined"
+                    >Админка</a>
+                </nav>
+                <UiButton
+                    v-if="user"
+                    class="workspace-shell__logout"
+                    variant="secondary"
+                    :loading="isLoading"
+                    @click="signOut"
+                >
+                    Выйти
+                </UiButton>
+            </div>
+        </header>
         <main
             id="workspace-main"
             ref="main"
+            class="workspace-shell__content"
             tabindex="-1"
         >
-            <p
-                v-if="error"
-                class="page-error"
-                role="alert"
-            >
-                {{ error }}
-            </p>
-            <RoomsPage
-                v-if="isRoomsPage"
-                :role="user.role"
+            <LoginPage
+                v-if="!user"
+                :session="session"
+                @login="signIn"
             />
-            <AccountPage
-                v-else-if="isAccountPage"
-                :user="user"
-                @refresh-user="restoreSession"
-            />
-            <AdminPage v-else-if="user.role === 'admin'" />
-            <div
-                v-else
-                class="workspace"
-            >
+            <template v-else>
                 <p
-                    role="heading"
-                    aria-level="1"
-                    class="page-title"
+                    v-if="error"
+                    class="page-error"
+                    role="alert"
                 >
-                    Доступ ограничен
+                    {{ error }}
                 </p>
-                <p class="page-note">
-                    {{ isAdminPage ? 'Админка доступна только администраторам.' : 'Такой страницы нет.' }}
-                </p>
-                <a href="/">Перейти к помещениям</a>
-            </div>
+                <RoomsPage
+                    v-if="isRoomsPage"
+                    :role="user.role"
+                />
+                <AccountPage
+                    v-else-if="isAccountPage"
+                    :user="user"
+                    @refresh-user="restoreSession"
+                />
+                <AdminPage v-else-if="isAdminPage && user.role === 'admin'" />
+                <div
+                    v-else
+                    class="workspace"
+                >
+                    <p
+                        role="heading"
+                        aria-level="1"
+                        class="page-title"
+                    >
+                        {{ isAdminPage ? 'Доступ ограничен' : 'Страница не найдена' }}
+                    </p>
+                    <p
+                        v-if="isAdminPage"
+                        class="page-note"
+                    >Админка доступна только администраторам.</p>
+                    <a href="/">Перейти к помещениям</a>
+                </div>
+            </template>
         </main>
     </div>
 </template>

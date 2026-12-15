@@ -1,6 +1,7 @@
 import type {
     ICurrentUserResponse,
     ILoginPayload,
+    IRegisterFieldError,
     IRegisterPayload,
 } from './dto/auth';
 
@@ -22,26 +23,27 @@ export async function login(payload: ILoginPayload): Promise<void> {
         body: JSON.stringify(payload),
     });
     if (!response.ok) {
-        const message = response.status === 401 ? 'Неверный email или пароль' : 'Не удалось войти. Попробуйте ещё раз';
-        throw new Error(message);
+        const body = await response.json().catch(() => undefined) as { error?: string } | undefined;
+        const message = response.status < 500 ? body?.error : undefined;
+        throw new Error(message || 'Не удалось войти. Попробуйте ещё раз');
     }
 }
 
-export async function register(payload: IRegisterPayload): Promise<void> {
+export async function register(payload: IRegisterPayload): Promise<IRegisterFieldError | undefined> {
     const response = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
     });
-    if (response.status === 409) {
-        throw new Error('Этот email уже зарегистрирован');
+    if (response.ok) {
+        return undefined;
     }
-    if (response.status === 400) {
-        throw new Error('Проверьте имя, email и длину пароля');
+    const body = await response.json().catch(() => undefined) as Partial<IRegisterFieldError> | undefined;
+    if (body?.field && body.error) {
+        return { field: body.field, error: body.error };
     }
-    if (!response.ok) {
-        throw new Error('Не удалось зарегистрироваться. Попробуйте ещё раз');
-    }
+    const message = response.status < 500 ? body?.error : undefined;
+    throw new Error(message || 'Не удалось зарегистрироваться. Попробуйте ещё раз');
 }
 
 export async function logout(): Promise<void> {

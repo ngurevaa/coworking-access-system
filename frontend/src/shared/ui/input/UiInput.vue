@@ -97,7 +97,7 @@ const messageId = `${inputId}-message`;
     width: 100%;
     min-height: 48px;
     padding: 0 14px;
-    border: 1px solid map.get(theme.$tokens, 'c-border');
+    border: 1px solid map.get(theme.$tokens, 'c-border-strong');
     border-radius: map.get(theme.$tokens, 'radius-m');
 
     background: map.get(theme.$tokens, 'c-surface');
@@ -160,6 +160,6 @@ const messageId = `${inputId}-message`;
 }
 
 .ui-input--invalid .ui-input__field:focus {
-    box-shadow: 0 0 0 4px map.get(theme.$tokens, 'c-danger-soft');
+    box-shadow: 0 0 0 3px map.get(theme.$tokens, 'c-danger');
 }
 </style>

@@ -1,145 +1,208 @@
 @use 'sass:map';
 @use '@/shared/styles/tokens.scss' as theme;
 
-.workspace-shell {
-    box-sizing: border-box;
-    max-width: 1000px;
-    min-height: 100dvh;
-    margin-inline: auto;
-    padding: 12px clamp(16px, 4vw, 36px) 40px;
-
-    background: map.get(theme.$tokens, 'c-surface');
-}
-
-.workspace-shell p {
-    margin: 0;
-}
-
 .workspace-shell a {
-    display: inline-flex;
-    align-items: center;
-
-    min-height: 44px;
-
     color: map.get(theme.$tokens, 'c-primary');
     font-weight: 600;
-    text-underline-offset: 3px;
+    text-underline-offset: 4px;
 }
 
-.workspace-shell a[aria-current='page'] {
-    color: map.get(theme.$tokens, 'c-text');
-}
-
-.workspace-shell a:focus-visible,
-.workspace-shell [tabindex]:focus-visible {
+.workspace-shell :focus-visible {
     outline: 2px solid map.get(theme.$tokens, 'c-focus-ring');
-    outline-offset: 2px;
+    outline-offset: 3px;
 }
 
-.workspace-shell .workspace-shell__skip {
+.workspace-shell__skip {
     position: absolute;
     z-index: 1;
     top: 8px;
     left: 16px;
 
-    padding: 0 8px;
+    display: inline-flex;
+    align-items: center;
+
+    min-height: 44px;
+    padding-inline: 8px;
 
     background: map.get(theme.$tokens, 'c-surface');
 
     transform: translateY(calc(-100% - 16px));
 }
 
-.workspace-shell .workspace-shell__skip:focus {
+.workspace-shell__skip:focus {
     transform: none;
 }
 
-.workspace-shell__bar,
-.workspace-shell__bar nav,
-.workspace-shell .record,
-.workspace-shell .record__actions {
+.workspace-shell__bar {
+    border-bottom: 1px solid map.get(theme.$tokens, 'c-border');
+
+    background: map.get(theme.$tokens, 'c-header');
+}
+
+.workspace-shell__inner,
+.workspace-shell__content {
+    width: min(1280px, calc(100% - clamp(32px, 10vw, 144px)));
+    margin-inline: auto;
+}
+
+.workspace-shell__inner,
+.workspace-shell__nav,
+.record,
+.record__actions {
     display: flex;
     flex-wrap: wrap;
     gap: 8px 16px;
     align-items: center;
 }
 
-.workspace-shell__bar,
-.workspace-shell .record {
-    justify-content: space-between;
+.workspace-shell__inner {
+    gap: 4px clamp(20px, 4vw, 54px);
+
+    min-height: 68px;
+    padding-block: 8px;
 }
 
-.workspace-shell__bar {
-    margin-bottom: 24px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid map.get(theme.$tokens, 'c-border');
+.workspace-shell__brand {
+    color: map.get(theme.$tokens, 'c-text');
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.035em;
 }
 
-.workspace-shell .workspace,
-.workspace-shell .workspace__lists,
-.workspace-shell .workspace__section--stack {
+.workspace-shell__nav a {
+    display: inline-flex;
+    align-items: center;
+
+    min-height: 44px;
+
+    text-decoration: none;
+}
+
+.workspace-shell__nav a:hover,
+.workspace-shell__nav a[aria-current='page'] {
+    text-decoration: underline;
+}
+
+.workspace-shell__logout {
+    margin-left: auto;
+}
+
+.workspace-shell__content:focus-visible {
+    outline-offset: -2px;
+}
+
+.workspace {
+    display: grid;
+    gap: 16px;
+
+    padding-block: clamp(28px, 5vw, 52px) 40px;
+}
+
+.workspace__section {
+    padding: 18px 22px;
+    border: 1px solid map.get(theme.$tokens, 'c-border');
+
+    background: map.get(theme.$tokens, 'c-surface');
+}
+
+.workspace__section--stack {
     display: grid;
     gap: 16px;
 }
 
-.workspace-shell .workspace__lists {
-    gap: 28px;
+.record {
+    justify-content: space-between;
 }
 
-.workspace-shell .workspace__section {
-    padding-top: 16px;
-    border-top: 1px solid map.get(theme.$tokens, 'c-border-strong');
-}
-
-.workspace-shell .workspace__row {
-    padding-block: 12px;
-    border-bottom: 1px solid map.get(theme.$tokens, 'c-border');
-}
-
-.workspace-shell .workspace__row .record__actions {
-    margin-top: 8px;
-}
-
-.workspace-shell .page-title {
-    font-size: 1.5rem;
-    font-weight: 700;
-    line-height: 1.2;
+.page-title,
+.section-title,
+.record__name {
+    color: map.get(theme.$tokens, 'c-text');
     overflow-wrap: anywhere;
 }
 
-.workspace-shell .section-title {
-    font-size: 1.125rem;
-    font-weight: 700;
+.page-title {
+    font-size: clamp(1.75rem, 4vw, 3.625rem);
+    font-weight: 650;
+    line-height: 1.08;
+    letter-spacing: -0.04em;
 }
 
-.workspace-shell .record__identity {
+.section-title {
+    font-size: 1.25rem;
+    font-weight: 650;
+    line-height: 1.2;
+}
+
+.record__identity {
     min-width: 0;
 
     overflow-wrap: anywhere;
 }
 
-.workspace-shell .record__name,
-.workspace-shell .status-label {
-    font-weight: 600;
+.record__name,
+.status-label {
+    font-weight: 650;
 }
 
-.workspace-shell .status-label {
-    font-size: 0.875rem;
-}
-
-.workspace-shell .status-label--pending {
-    color: map.get(theme.$tokens, 'c-primary');
-}
-
-.workspace-shell .page-note {
-    color: map.get(theme.$tokens, 'c-text-muted');
+.status-label,
+.page-note,
+.page-error,
+.page-feedback {
     font-size: 0.875rem;
     overflow-wrap: anywhere;
 }
 
-.workspace-shell .page-error {
+.status-label--pending {
+    color: map.get(theme.$tokens, 'c-pending');
+}
+
+.status-label--approved {
+    color: map.get(theme.$tokens, 'c-success');
+}
+
+.status-label--rejected,
+.page-error {
     color: map.get(theme.$tokens, 'c-danger');
 }
 
-.workspace-shell .status-label--rejected {
-    color: map.get(theme.$tokens, 'c-danger');
+.page-note {
+    color: map.get(theme.$tokens, 'c-text-muted');
+}
+
+.page-error,
+.page-feedback {
+    padding: 10px 12px;
+}
+
+.page-error {
+    background: map.get(theme.$tokens, 'c-danger-soft');
+}
+
+.page-feedback {
+    color: map.get(theme.$tokens, 'c-success');
+
+    background: map.get(theme.$tokens, 'c-success-soft');
+}
+
+@media (max-width: 430px) {
+    .workspace-shell__inner:has(.workspace-shell__nav) {
+        display: grid;
+        grid-template-areas:
+            'brand brand'
+            'nav logout';
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .workspace-shell__brand {
+        grid-area: brand;
+    }
+
+    .workspace-shell__nav {
+        grid-area: nav;
+    }
+
+    .workspace-shell__logout {
+        grid-area: logout;
+    }
 }
