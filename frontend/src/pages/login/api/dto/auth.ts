@@ -11,4 +11,9 @@ export interface IRegisterPayload {
     password: string;
 }
 
+export interface IRegisterFieldError {
+    field: keyof IRegisterPayload;
+    error: string;
+}
+
 export type ICurrentUserResponse = IUser;

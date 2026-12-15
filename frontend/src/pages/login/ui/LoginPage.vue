@@ -5,7 +5,10 @@ import {
     watch,
 } from 'vue';
 
-import type { ILoginPayload } from '../api/dto/auth';
+import type {
+    ILoginPayload,
+    IRegisterPayload,
+} from '../api/dto/auth';
 
 import { LoginForm } from '../@features/login-form';
 import type { useLoginPage } from '../model/useLoginPage';
@@ -24,6 +27,7 @@ const emit = defineEmits<{
 const {
     error,
     isLoading,
+    registrationError,
     isRegistration,
     registrationDone,
     switchForm,
@@ -36,6 +40,12 @@ const email = ref('');
 const title = useTemplateRef('title');
 
 watch(isRegistration, () => title.value?.focus(), { flush: 'post' });
+
+function clearFieldError(field: keyof IRegisterPayload) {
+    if (registrationError.value?.field === field) {
+        registrationError.value = undefined;
+    }
+}
 </script>
 
 <template>
@@ -90,9 +100,11 @@ watch(isRegistration, () => title.value?.focus(), { flush: 'post' });
                         v-model:email="email"
                         :is-registration="isRegistration"
                         :error="error"
+                        :field-error="registrationError"
                         :loading="isLoading"
                         @submit="emit('login', $event)"
                         @register="submitRegistration"
+                        @clear-field-error="clearFieldError"
                     />
                     <UiButton
                         variant="secondary"

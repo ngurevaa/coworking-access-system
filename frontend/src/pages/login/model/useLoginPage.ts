@@ -13,6 +13,7 @@ import {
 import type {
     ICurrentUserResponse,
     ILoginPayload,
+    IRegisterFieldError,
     IRegisterPayload,
 } from '../api/dto/auth';
 
@@ -20,6 +21,7 @@ export function useLoginPage() {
     const user = ref<ICurrentUserResponse>();
     const error = ref('');
     const isLoading = ref(true);
+    const registrationError = ref<IRegisterFieldError>();
     const isRegistration = ref(false);
     const registrationDone = ref(false);
     const hasSessionCheckFailed = ref(false);
@@ -48,7 +50,7 @@ export function useLoginPage() {
     }
 
     function restoreSession() {
-        return run(readSession, 'Не удалось проверить вход');
+        return run(readSession, 'Не удалось проверить вход. Попробуйте ещё раз');
     }
 
     function submitLogin(payload: ILoginPayload) {
@@ -58,21 +60,25 @@ export function useLoginPage() {
             if (!user.value) {
                 throw new Error('Сессия не сохранилась. Проверьте настройки cookie');
             }
-        }, 'Не удалось войти');
+        }, 'Нет связи с сервером. Проверьте подключение и попробуйте войти ещё раз');
     }
 
     function switchForm() {
         error.value = '';
         registrationDone.value = false;
+        registrationError.value = undefined;
         isRegistration.value = !isRegistration.value;
     }
 
     function submitRegistration(payload: IRegisterPayload) {
         return run(async () => {
-            await register(payload);
-            isRegistration.value = false;
-            registrationDone.value = true;
-        }, 'Не удалось зарегистрироваться');
+            registrationError.value = undefined;
+            registrationError.value = await register(payload);
+            if (!registrationError.value) {
+                isRegistration.value = false;
+                registrationDone.value = true;
+            }
+        }, 'Нет связи с сервером. Проверьте подключение и попробуйте зарегистрироваться ещё раз');
     }
 
     function submitLogout() {
@@ -89,6 +95,7 @@ export function useLoginPage() {
         user,
         error,
         isLoading,
+        registrationError,
         isRegistration,
         registrationDone,
         switchForm,
