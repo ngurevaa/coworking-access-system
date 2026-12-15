@@ -21,6 +21,7 @@ export function useLoginPage() {
     const user = ref<ICurrentUserResponse>();
     const error = ref('');
     const isLoading = ref(true);
+    const isRestoring = ref(true);
     const registrationError = ref<IRegisterFieldError>();
     const isRegistration = ref(false);
     const registrationDone = ref(false);
@@ -49,8 +50,10 @@ export function useLoginPage() {
         }
     }
 
-    function restoreSession() {
-        return run(readSession, 'Не удалось проверить вход. Попробуйте ещё раз');
+    async function restoreSession() {
+        isRestoring.value = true;
+        await run(readSession, 'Не удалось проверить вход. Попробуйте ещё раз');
+        isRestoring.value = false;
     }
 
     function submitLogin(payload: ILoginPayload) {
@@ -95,6 +98,7 @@ export function useLoginPage() {
         user,
         error,
         isLoading,
+        isRestoring,
         registrationError,
         isRegistration,
         registrationDone,

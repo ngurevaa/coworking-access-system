@@ -27,6 +27,7 @@ const emit = defineEmits<{
 const {
     error,
     isLoading,
+    isRestoring,
     registrationError,
     isRegistration,
     registrationDone,
@@ -49,75 +50,71 @@ function clearFieldError(field: keyof IRegisterPayload) {
 </script>
 
 <template>
-    <div class="login-page">
-        <div class="login-page__promo">
-            <p class="login-page__brand">Коворкинг</p>
-            <p class="login-page__intro">Управление доступом в рабочие пространства</p>
+    <section
+        class="login-page"
+        aria-labelledby="login-title"
+    >
+        <div class="login-page__heading">
+            <h1
+                id="login-title"
+                ref="title"
+                class="page-title"
+                tabindex="-1"
+            >
+                {{ isRegistration ? 'Регистрация' : 'Вход в коворкинг' }}
+            </h1>
+            <p v-if="isRegistration">После регистрации вы получите роль гостя.</p>
         </div>
-
-        <div class="login-page__main">
-            <div class="login-page__card">
+        <div class="login-page__sheet">
+            <p
+                v-if="isRestoring"
+                class="page-note"
+                role="status"
+            >
+                Проверяем сессию…
+            </p>
+            <template v-else-if="hasSessionCheckFailed">
                 <p
-                    ref="title"
-                    class="login-page__title"
-                    role="heading"
-                    aria-level="1"
-                    tabindex="-1"
+                    class="page-error"
+                    role="alert"
                 >
-                    <template v-if="isRegistration">Регистрация</template>
-                    <template v-else>Вход в коворкинг</template>
+                    {{ error }}
                 </p>
-
-                <div
-                    v-if="hasSessionCheckFailed"
-                    class="login-page__content"
+                <UiButton @click="restoreSession">Повторить проверку</UiButton>
+            </template>
+            <template v-else>
+                <p
+                    v-if="registrationDone"
+                    class="login-page__success"
+                    role="status"
                 >
-                    <p
-                        v-if="error"
-                        class="login-page__error"
-                        role="alert"
-                    >
-                        {{ error }}
-                    </p>
-                    <UiButton
-                        :loading="isLoading"
-                        block
-                        @click="restoreSession"
-                    >
-                        Повторить проверку
-                    </UiButton>
-                </div>
-                <template v-else>
-                    <p
-                        v-if="registrationDone"
-                        class="login-page__message"
-                        role="status"
-                    >
-                        Аккаунт создан. Войдите с указанным паролем.
-                    </p>
-                    <LoginForm
-                        :key="String(isRegistration)"
-                        v-model:email="email"
-                        :is-registration="isRegistration"
-                        :error="error"
-                        :field-error="registrationError"
-                        :loading="isLoading"
-                        @submit="emit('login', $event)"
-                        @register="submitRegistration"
-                        @clear-field-error="clearFieldError"
-                    />
-                    <UiButton
-                        variant="secondary"
+                    Аккаунт создан. Войдите с указанным паролем.
+                </p>
+                <LoginForm
+                    :key="String(isRegistration)"
+                    v-model:email="email"
+                    :is-registration="isRegistration"
+                    :error="error"
+                    :field-error="registrationError"
+                    :loading="isLoading"
+                    @submit="emit('login', $event)"
+                    @register="submitRegistration"
+                    @clear-field-error="clearFieldError"
+                />
+                <div class="login-page__alternate">
+                    <span>{{ isRegistration ? 'Уже есть аккаунт?' : 'Впервые в коворкинге?' }}</span>
+                    <button
+                        type="button"
+                        class="login-page__switch"
                         :disabled="isLoading"
-                        block
                         @click="switchForm"
                     >
                         {{ isRegistration ? 'Вернуться ко входу' : 'Зарегистрироваться' }}
-                    </UiButton>
-                </template>
-            </div>
+                    </button>
+                </div>
+            </template>
         </div>
-    </div>
+    </section>
 </template>
 
 <style scoped lang="scss">
@@ -126,93 +123,97 @@ function clearFieldError(field: keyof IRegisterPayload) {
 
 .login-page {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1fr);
+    gap: clamp(24px, 7vw, 100px);
+    align-items: start;
 
-    min-height: 100dvh;
+    max-width: 1032px;
+    margin-inline: auto;
+    padding-block: clamp(44px, 12vh, 118px) 48px;
 }
 
-.login-page__promo {
+.login-page__heading {
     display: grid;
-    gap: 24px;
-    align-content: center;
+    gap: 16px;
 
-    padding: clamp(32px, 6vw, 80px);
+    padding-top: 21px;
+    border-top: 1px solid map.get(theme.$tokens, 'c-border-strong');
 
-    color: map.get(theme.$tokens, 'c-primary-contrast');
-
-    background: linear-gradient(150deg, map.get(theme.$tokens, 'c-primary'), map.get(theme.$tokens, 'c-primary-hover'));
+    color: map.get(theme.$tokens, 'c-text-muted');
 }
 
-.login-page__brand,
-.login-page__intro,
-.login-page__title,
-.login-page__error,
-.login-page__message {
-    margin: 0;
+.login-page__heading .page-title {
+    color: map.get(theme.$tokens, 'c-text');
 }
 
-.login-page__brand {
-    font-weight: 600;
-}
-
-.login-page__intro {
-    max-width: 20ch;
-
-    font-size: clamp(28px, 4vw, 48px);
-    font-weight: 700;
-    line-height: 1.15;
-    text-wrap: balance;
-}
-
-.login-page__main {
+.login-page__sheet {
     display: grid;
-    place-items: center;
-
-    padding: 24px;
-}
-
-.login-page__card,
-.login-page__content {
-    display: grid;
-    gap: 20px;
+    gap: 16px;
 
     min-width: 0;
-}
-
-.login-page__card {
-    box-sizing: border-box;
-    width: min(100%, 420px);
-    padding: clamp(20px, 4vw, 36px);
+    padding: clamp(16px, 3vw, 32px);
+    border: 1px solid map.get(theme.$tokens, 'c-border');
 
     background: map.get(theme.$tokens, 'c-surface');
-    border-radius: map.get(theme.$tokens, 'radius-l');
-    box-shadow: map.get(theme.$tokens, 'shadow-card');
 }
 
-.login-page__title {
-    font-size: 28px;
-    font-weight: 700;
-    line-height: 1.2;
-}
+.login-page__alternate {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    align-items: center;
 
-.login-page__message {
+    padding-top: 6px;
+    border-top: 1px solid map.get(theme.$tokens, 'c-border');
+
     color: map.get(theme.$tokens, 'c-text-muted');
-    font-size: 14px;
-    overflow-wrap: anywhere;
+    font-size: 0.875rem;
 }
 
-.login-page__error {
-    color: map.get(theme.$tokens, 'c-danger');
-    font-size: 14px;
+.login-page__switch {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+
+    color: map.get(theme.$tokens, 'c-primary');
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    background: transparent;
+
+    cursor: pointer;
+}
+
+.login-page__switch:hover:not(:disabled) {
+    text-decoration-thickness: 2px;
+}
+
+.login-page__switch:disabled {
+    opacity: 0.65;
+}
+
+.login-page__success {
+    padding: 10px 12px;
+
+    color: map.get(theme.$tokens, 'c-success');
+    font-size: 0.875rem;
+
+    background: map.get(theme.$tokens, 'c-success-soft');
 }
 
 @media (max-width: 760px) {
     .login-page {
         grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+
+        max-width: 480px;
+        padding-block: 28px 36px;
     }
 
-    .login-page__promo {
-        display: none;
+    .login-page__heading {
+        padding-top: 0;
+        border-top: 0;
     }
 }
 </style>

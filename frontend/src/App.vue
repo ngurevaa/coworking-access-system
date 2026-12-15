@@ -39,71 +39,80 @@ async function signOut() {
 </script>
 
 <template>
-    <LoginPage
-        v-if="!user"
-        :session="session"
-        @login="signIn"
-    />
-    <div
-        v-else
-        class="workspace-shell"
-    >
+    <div class="workspace-shell">
         <a
             class="workspace-shell__skip"
             href="#workspace-main"
         >Перейти к содержимому</a>
-        <div class="workspace-shell__bar">
-            <nav aria-label="Основное меню">
-                <a
-                    href="/"
-                    :aria-current="isAdminPage ? undefined : 'page'"
-                >Кабинет</a>
-                <a
-                    v-if="user.role === 'admin'"
-                    href="/admin"
-                    :aria-current="isAdminPage ? 'page' : undefined"
-                >Админка</a>
-            </nav>
-            <UiButton
-                variant="secondary"
-                :loading="isLoading"
-                @click="signOut"
-            >
-                Выйти
-            </UiButton>
-        </div>
+        <header class="workspace-shell__bar">
+            <div class="workspace-shell__inner">
+                <p class="workspace-shell__brand">Коворкинг</p>
+                <nav
+                    v-if="user"
+                    class="workspace-shell__nav"
+                    aria-label="Основное меню"
+                >
+                    <a
+                        href="/"
+                        :aria-current="isAdminPage ? undefined : 'page'"
+                    >Кабинет</a>
+                    <a
+                        v-if="user.role === 'admin'"
+                        href="/admin"
+                        :aria-current="isAdminPage ? 'page' : undefined"
+                    >Админка</a>
+                </nav>
+                <UiButton
+                    v-if="user"
+                    class="workspace-shell__logout"
+                    variant="secondary"
+                    :loading="isLoading"
+                    @click="signOut"
+                >
+                    Выйти
+                </UiButton>
+            </div>
+        </header>
         <main
             id="workspace-main"
             ref="main"
+            class="workspace-shell__content"
             tabindex="-1"
         >
-            <p
-                v-if="error"
-                class="page-error"
-                role="alert"
-            >
-                {{ error }}
-            </p>
-            <AccountPage
-                v-if="!isAdminPage"
-                :user="user"
-                @refresh-user="restoreSession"
+            <LoginPage
+                v-if="!user"
+                :session="session"
+                @login="signIn"
             />
-            <AdminPage v-else-if="user.role === 'admin'" />
-            <div
-                v-else
-                class="workspace"
-            >
+            <template v-else>
                 <p
-                    role="heading"
-                    aria-level="1"
-                    class="page-title"
+                    v-if="error"
+                    class="page-error"
+                    role="alert"
                 >
-                    Доступ ограничен
+                    {{ error }}
                 </p>
-                <p class="page-note">Админка доступна только администраторам.</p>
-                <a href="/">В личный кабинет</a>
-            </div>
+                <AccountPage
+                    v-if="!isAdminPage"
+                    :user="user"
+                    @refresh-user="restoreSession"
+                />
+                <AdminPage v-else-if="user.role === 'admin'" />
+                <div
+                    v-else
+                    class="workspace"
+                >
+                    <p
+                        role="heading"
+                        aria-level="1"
+                        class="page-title"
+                    >
+                        Доступ ограничен
+                    </p>
+                    <p class="page-note">Админка доступна только администраторам.</p>
+                    <a href="/">В личный кабинет</a>
+                </div>
+            </template>
         </main>
     </div>
 </template>

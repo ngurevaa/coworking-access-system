@@ -13,7 +13,6 @@
                 type="button"
                 class="ui-password-input__toggle"
                 :aria-label="isVisible ? 'Скрыть пароль' : 'Показать пароль'"
-                :aria-pressed="isVisible"
                 :disabled="disabled"
                 @click="isVisible = !isVisible"
             >
@@ -63,7 +62,7 @@ const isVisible = ref(false);
     align-items: center;
     justify-content: center;
 
-    height: 40px;
+    height: 44px;
     padding-inline: 8px;
     border: 0;
     border-radius: map.get(theme.$tokens, 'radius-s');

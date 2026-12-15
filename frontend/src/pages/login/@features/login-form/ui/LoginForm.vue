@@ -115,7 +115,6 @@ async function onSubmit(event: SubmitEvent) {
             autocomplete="username"
             name="email"
             label="Электронная почта"
-            placeholder="name@example.com"
             :error="errorFor('email')"
             type="email"
             maxlength="254"

@@ -1,6 +1,18 @@
 @use 'sass:map';
 @use '@/shared/styles/tokens.scss' as theme;
 
+:root {
+    color-scheme: light;
+
+    scrollbar-color: map.get(theme.$tokens, 'c-border-strong') map.get(theme.$tokens, 'c-bg');
+}
+
+::selection {
+    color: map.get(theme.$tokens, 'c-primary-contrast');
+
+    background: map.get(theme.$tokens, 'c-primary');
+}
+
 body {
     min-height: 100dvh;
     margin: 0;
@@ -9,6 +21,10 @@ body {
     font: 16px / 1.5 map.get(theme.$tokens, 'font-base');
 
     background: map.get(theme.$tokens, 'c-bg');
+}
+
+input {
+    caret-color: map.get(theme.$tokens, 'c-primary');
 }
 
 button,
@@ -26,4 +42,14 @@ input {
         animation-duration: 0.01ms !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+h1,
+h2,
+p {
+    margin: 0;
+}
+
+time {
+    font-variant-numeric: tabular-nums;
 }

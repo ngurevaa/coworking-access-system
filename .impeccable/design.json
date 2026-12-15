@@ -1,0 +1,411 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T06:32:44Z",
+  "title": "Design System: Coworking Access System",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Бумажный фон",
+        "canonical": "#f5f1e7",
+        "tonalRamp": [
+          "oklch(15% 0.0049 88.7)",
+          "oklch(25% 0.0091 88.7)",
+          "oklch(38% 0.0125 88.7)",
+          "oklch(50% 0.0139 88.7)",
+          "oklch(62% 0.0125 88.7)",
+          "oklch(74% 0.0098 88.7)",
+          "oklch(86% 0.0063 88.7)",
+          "oklch(95% 0.0031 88.7)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Светлая поверхность",
+        "canonical": "#fffdf8",
+        "tonalRamp": [
+          "oklch(15% 0.0024 88.6)",
+          "oklch(25% 0.0045 88.6)",
+          "oklch(38% 0.0062 88.6)",
+          "oklch(50% 0.0069 88.6)",
+          "oklch(62% 0.0062 88.6)",
+          "oklch(74% 0.0048 88.6)",
+          "oklch(86% 0.0031 88.6)",
+          "oklch(95% 0.0015 88.6)"
+        ]
+      },
+      "header": {
+        "role": "neutral",
+        "displayName": "Верхняя панель",
+        "canonical": "#eee9da",
+        "tonalRamp": [
+          "oklch(15% 0.0072 91.6)",
+          "oklch(25% 0.0134 91.6)",
+          "oklch(38% 0.0186 91.6)",
+          "oklch(50% 0.0207 91.6)",
+          "oklch(62% 0.0186 91.6)",
+          "oklch(74% 0.0145 91.6)",
+          "oklch(86% 0.0093 91.6)",
+          "oklch(95% 0.0045 91.6)"
+        ]
+      },
+      "selected": {
+        "role": "neutral",
+        "displayName": "Выбранная строка",
+        "canonical": "#eee9d9",
+        "tonalRamp": [
+          "oklch(15% 0.0077 92.5)",
+          "oklch(25% 0.0143 92.5)",
+          "oklch(38% 0.0197 92.5)",
+          "oklch(50% 0.0219 92.5)",
+          "oklch(62% 0.0197 92.5)",
+          "oklch(74% 0.0154 92.5)",
+          "oklch(86% 0.0099 92.5)",
+          "oklch(95% 0.0048 92.5)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Основной текст",
+        "canonical": "#24281f",
+        "tonalRamp": [
+          "oklch(15% 0.0060 127.1)",
+          "oklch(25% 0.0112 127.1)",
+          "oklch(38% 0.0155 127.1)",
+          "oklch(50% 0.0172 127.1)",
+          "oklch(62% 0.0155 127.1)",
+          "oklch(74% 0.0120 127.1)",
+          "oklch(86% 0.0077 127.1)",
+          "oklch(95% 0.0038 127.1)"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Второстепенный текст",
+        "canonical": "#5e5e50",
+        "tonalRamp": [
+          "oklch(15% 0.0076 107.2)",
+          "oklch(25% 0.0141 107.2)",
+          "oklch(38% 0.0196 107.2)",
+          "oklch(50% 0.0218 107.2)",
+          "oklch(62% 0.0196 107.2)",
+          "oklch(74% 0.0152 107.2)",
+          "oklch(86% 0.0098 107.2)",
+          "oklch(95% 0.0048 107.2)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Рамка и разделитель",
+        "canonical": "#d4cbb9",
+        "tonalRamp": [
+          "oklch(15% 0.0093 84.6)",
+          "oklch(25% 0.0172 84.6)",
+          "oklch(38% 0.0238 84.6)",
+          "oklch(50% 0.0264 84.6)",
+          "oklch(62% 0.0238 84.6)",
+          "oklch(74% 0.0185 84.6)",
+          "oklch(86% 0.0119 84.6)",
+          "oklch(95% 0.0058 84.6)"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Рамка поля",
+        "canonical": "#897e67",
+        "tonalRamp": [
+          "oklch(15% 0.0126 85.4)",
+          "oklch(25% 0.0234 85.4)",
+          "oklch(38% 0.0325 85.4)",
+          "oklch(50% 0.0361 85.4)",
+          "oklch(62% 0.0325 85.4)",
+          "oklch(74% 0.0252 85.4)",
+          "oklch(86% 0.0162 85.4)",
+          "oklch(95% 0.0079 85.4)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Оливковый",
+        "canonical": "#343d24",
+        "tonalRamp": [
+          "oklch(15% 0.0150 124.7)",
+          "oklch(25% 0.0278 124.7)",
+          "oklch(38% 0.0385 124.7)",
+          "oklch(50% 0.0428 124.7)",
+          "oklch(62% 0.0385 124.7)",
+          "oklch(74% 0.0299 124.7)",
+          "oklch(86% 0.0192 124.7)",
+          "oklch(95% 0.0094 124.7)"
+        ]
+      },
+      "primary-hover": {
+        "role": "primary",
+        "displayName": "Тёмный оливковый",
+        "canonical": "#262f1a",
+        "tonalRamp": [
+          "oklch(15% 0.0134 127.5)",
+          "oklch(25% 0.0248 127.5)",
+          "oklch(38% 0.0343 127.5)",
+          "oklch(50% 0.0381 127.5)",
+          "oklch(62% 0.0343 127.5)",
+          "oklch(74% 0.0267 127.5)",
+          "oklch(86% 0.0172 127.5)",
+          "oklch(95% 0.0084 127.5)"
+        ]
+      },
+      "primary-contrast": {
+        "role": "primary",
+        "displayName": "Текст на оливковом",
+        "canonical": "#fffdf8",
+        "tonalRamp": [
+          "oklch(15% 0.0024 88.6)",
+          "oklch(25% 0.0045 88.6)",
+          "oklch(38% 0.0062 88.6)",
+          "oklch(50% 0.0069 88.6)",
+          "oklch(62% 0.0062 88.6)",
+          "oklch(74% 0.0048 88.6)",
+          "oklch(86% 0.0031 88.6)",
+          "oklch(95% 0.0015 88.6)"
+        ]
+      },
+      "danger": {
+        "role": "semantic",
+        "displayName": "Ошибка и отклонение",
+        "canonical": "#942e38",
+        "tonalRamp": [
+          "oklch(15% 0.0477 18.8)",
+          "oklch(25% 0.0885 18.8)",
+          "oklch(38% 0.1226 18.8)",
+          "oklch(50% 0.1362 18.8)",
+          "oklch(62% 0.1226 18.8)",
+          "oklch(74% 0.0953 18.8)",
+          "oklch(86% 0.0613 18.8)",
+          "oklch(95% 0.0300 18.8)"
+        ]
+      },
+      "danger-soft": {
+        "role": "semantic",
+        "displayName": "Подложка ошибки",
+        "canonical": "#f5e5e3",
+        "tonalRamp": [
+          "oklch(15% 0.0062 26.1)",
+          "oklch(25% 0.0115 26.1)",
+          "oklch(38% 0.0160 26.1)",
+          "oklch(50% 0.0177 26.1)",
+          "oklch(62% 0.0160 26.1)",
+          "oklch(74% 0.0124 26.1)",
+          "oklch(86% 0.0080 26.1)",
+          "oklch(95% 0.0039 26.1)"
+        ]
+      },
+      "success": {
+        "role": "semantic",
+        "displayName": "Одобрение и подтверждение",
+        "canonical": "#296049",
+        "tonalRamp": [
+          "oklch(15% 0.0246 163.6)",
+          "oklch(25% 0.0457 163.6)",
+          "oklch(38% 0.0632 163.6)",
+          "oklch(50% 0.0702 163.6)",
+          "oklch(62% 0.0632 163.6)",
+          "oklch(74% 0.0492 163.6)",
+          "oklch(86% 0.0316 163.6)",
+          "oklch(95% 0.0155 163.6)"
+        ]
+      },
+      "success-soft": {
+        "role": "semantic",
+        "displayName": "Подложка подтверждения",
+        "canonical": "#e6eee0",
+        "tonalRamp": [
+          "oklch(15% 0.0072 131.5)",
+          "oklch(25% 0.0133 131.5)",
+          "oklch(38% 0.0184 131.5)",
+          "oklch(50% 0.0204 131.5)",
+          "oklch(62% 0.0184 131.5)",
+          "oklch(74% 0.0143 131.5)",
+          "oklch(86% 0.0092 131.5)",
+          "oklch(95% 0.0045 131.5)"
+        ]
+      },
+      "pending": {
+        "role": "semantic",
+        "displayName": "На рассмотрении",
+        "canonical": "#79550e",
+        "tonalRamp": [
+          "oklch(15% 0.0327 78.3)",
+          "oklch(25% 0.0608 78.3)",
+          "oklch(38% 0.0842 78.3)",
+          "oklch(50% 0.0936 78.3)",
+          "oklch(62% 0.0842 78.3)",
+          "oklch(74% 0.0655 78.3)",
+          "oklch(86% 0.0421 78.3)",
+          "oklch(95% 0.0206 78.3)"
+        ]
+      },
+      "focus-ring": {
+        "role": "semantic",
+        "displayName": "Контур фокуса",
+        "canonical": "#79550e",
+        "tonalRamp": [
+          "oklch(15% 0.0327 78.3)",
+          "oklch(25% 0.0608 78.3)",
+          "oklch(38% 0.0842 78.3)",
+          "oklch(50% 0.0936 78.3)",
+          "oklch(62% 0.0842 78.3)",
+          "oklch(74% 0.0655 78.3)",
+          "oklch(86% 0.0421 78.3)",
+          "oklch(95% 0.0206 78.3)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "body": {
+        "displayName": "Основной текст",
+        "purpose": "Текст форм и рабочих экранов."
+      },
+      "page-title": {
+        "displayName": "Заголовок страницы",
+        "purpose": "Заголовки входа, регистрации, кабинета и администрирования."
+      },
+      "section-title": {
+        "displayName": "Заголовок раздела",
+        "purpose": "Разделы кабинета и заголовок деталей заявки."
+      },
+      "field-label": {
+        "displayName": "Подпись поля",
+        "purpose": "Название над полем ввода."
+      },
+      "status": {
+        "displayName": "Статус",
+        "purpose": "Короткая подпись о состоянии заявки или роли пользователя."
+      },
+      "button": {
+        "displayName": "Кнопка",
+        "purpose": "Подпись действия в UiButton."
+      }
+    },
+    "shadows": [
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 4px #79550e",
+        "purpose": "Фокус поля и обычной кнопки."
+      },
+      {
+        "name": "focus-ring-small",
+        "value": "0 0 0 3px #79550e",
+        "purpose": "Фокус переключателя видимости пароля."
+      },
+      {
+        "name": "focus-ring-danger",
+        "value": "0 0 0 3px #942e38",
+        "purpose": "Фокус ошибочного поля и кнопки отклонения."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-transition",
+        "value": "150ms ease",
+        "purpose": "Изменение цвета, границы и кольца поля."
+      },
+      {
+        "name": "button-spinner",
+        "value": "700ms linear infinite",
+        "purpose": "Вращение индикатора загрузки в кнопке."
+      },
+      {
+        "name": "reduced-motion-duration",
+        "value": "0.01ms",
+        "purpose": "Длительность анимаций и переходов при prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "single-column",
+        "value": "760px"
+      },
+      {
+        "name": "stacked-navigation",
+        "value": "430px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Основная кнопка",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Основное действие формы или заявки.",
+      "html": "<button type=\"button\" class=\"ds-button-primary\">Войти</button>",
+      "css": ".ds-button-primary { font: 16px / 1.5 system-ui, sans-serif; color: #24281f; display: inline-flex; gap: 10px; align-items: center; justify-content: center; box-sizing: border-box; min-height: 48px; padding: 0 20px; border: 1px solid transparent; border-radius: 5px; font-weight: 600; line-height: 1; background: #343d24; color: #fffdf8; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }\n.ds-button-primary:hover:not(:disabled) { background: #262f1a; }\n.ds-button-primary:focus-visible { outline: none; box-shadow: 0 0 0 4px #79550e; }\n.ds-button-primary:disabled { cursor: not-allowed; opacity: 0.6; }\n.ds-button-primary[aria-busy=\"true\"] { cursor: progress; opacity: 0.85; }\n@media (prefers-reduced-motion: reduce) { .ds-button-primary { transition-duration: 0.01ms; } }"
+    },
+    {
+      "name": "Вторичная кнопка",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Обновление данных, выход и возврат к очереди.",
+      "html": "<button type=\"button\" class=\"ds-button-secondary\">Обновить статус</button>",
+      "css": ".ds-button-secondary { font: 16px / 1.5 system-ui, sans-serif; color: #24281f; display: inline-flex; gap: 10px; align-items: center; justify-content: center; box-sizing: border-box; min-height: 48px; padding: 0 20px; border: 1px solid #d4cbb9; border-radius: 5px; font-weight: 600; line-height: 1; background: #fffdf8; color: #24281f; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }\n.ds-button-secondary:hover:not(:disabled) { background: #f5f1e7; border-color: #897e67; }\n.ds-button-secondary:focus-visible { outline: none; box-shadow: 0 0 0 4px #79550e; }\n.ds-button-secondary:disabled { cursor: not-allowed; opacity: 0.6; }\n.ds-button-secondary[aria-busy=\"true\"] { cursor: progress; opacity: 0.85; }\n@media (prefers-reduced-motion: reduce) { .ds-button-secondary { transition-duration: 0.01ms; } }"
+    },
+    {
+      "name": "Кнопка отклонения",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Отклонение заявки на рассмотрении.",
+      "html": "<button type=\"button\" class=\"ds-button-danger\">Отклонить</button>",
+      "css": ".ds-button-danger { font: 16px / 1.5 system-ui, sans-serif; color: #24281f; display: inline-flex; gap: 10px; align-items: center; justify-content: center; box-sizing: border-box; min-height: 48px; padding: 0 20px; border: 1px solid transparent; border-radius: 5px; font-weight: 600; line-height: 1; background: #f5e5e3; color: #942e38; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }\n.ds-button-danger:hover:not(:disabled) { background: color-mix(in srgb, #f5e5e3, #942e38 14%); }\n.ds-button-danger:focus-visible { outline: none; box-shadow: 0 0 0 3px #942e38; }\n.ds-button-danger:disabled { cursor: not-allowed; opacity: 0.6; }\n.ds-button-danger[aria-busy=\"true\"] { cursor: progress; opacity: 0.85; }\n@media (prefers-reduced-motion: reduce) { .ds-button-danger { transition-duration: 0.01ms; } }"
+    },
+    {
+      "name": "Поле ввода",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Связанная подпись, поле и подсказка или ошибка.",
+      "html": "<div class=\"ds-input\"><label for=\"ds-input-email\">Электронная почта</label><input id=\"ds-input-email\" type=\"email\" placeholder=\"name@example.com\"></div>",
+      "css": ".ds-input { font: 16px / 1.5 system-ui, sans-serif; color: #24281f; display: grid; gap: 6px; }\n.ds-input label { font-size: 14px; font-weight: 500; }\n.ds-input input { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid #897e67; border-radius: 5px; color: inherit; font: inherit; background: #fffdf8; transition: border-color 150ms ease, box-shadow 150ms ease; }\n.ds-input input::placeholder { color: #5e5e50; opacity: 0.8; }\n.ds-input input:focus { border-color: #343d24; outline: none; box-shadow: 0 0 0 4px #79550e; }\n.ds-input input[aria-invalid=\"true\"] { border-color: #942e38; }\n.ds-input input[aria-invalid=\"true\"]:focus { box-shadow: 0 0 0 3px #942e38; }\n.ds-input input:disabled { cursor: not-allowed; opacity: 0.6; }\n@media (prefers-reduced-motion: reduce) { .ds-input input { transition-duration: 0.01ms; } }"
+    },
+    {
+      "name": "Навигация",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Ссылки на кабинет и администрирование с отметкой текущего экрана.",
+      "html": "<nav aria-label=\"Основное меню\" class=\"ds-nav\"><a aria-current=\"page\" href=\"#account\">Кабинет</a><a href=\"#admin\">Админка</a></nav>",
+      "css": ".ds-nav { font: 16px / 1.5 system-ui, sans-serif; color: #24281f; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; background: #eee9da; }\n.ds-nav a { display: inline-flex; align-items: center; min-height: 44px; color: #343d24; font-weight: 600; text-decoration: none; text-underline-offset: 4px; }\n.ds-nav a:hover, .ds-nav a[aria-current=\"page\"] { text-decoration: underline; }\n.ds-nav a:focus-visible { outline: 2px solid #79550e; outline-offset: 3px; }"
+    },
+    {
+      "name": "Статус заявки",
+      "kind": "custom",
+      "refersTo": "status-pending",
+      "description": "Именованные состояния заявки.",
+      "html": "<div class=\"ds-statuses\"><span class=\"ds-status-pending\">На рассмотрении</span><span class=\"ds-status-approved\">Одобрена</span><span class=\"ds-status-rejected\">Отклонена</span></div>",
+      "css": ".ds-statuses { font: 16px / 1.5 system-ui, sans-serif; color: #24281f; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; font-size: 0.875rem; font-weight: 650; overflow-wrap: anywhere; }\n.ds-status-pending { color: #79550e; }\n.ds-status-approved { color: #296049; }\n.ds-status-rejected { color: #942e38; }"
+    },
+    {
+      "name": "Секция кабинета",
+      "kind": "card",
+      "refersTo": "account-section",
+      "description": "Имя, почта и текущая роль пользователя.",
+      "html": "<div class=\"ds-account\"><div class=\"ds-account-identity\"><p class=\"ds-account-name\">Мария Смирнова</p><p class=\"ds-account-email\">maria@example.com</p></div><span class=\"ds-account-role\">Гость</span></div>",
+      "css": ".ds-account { font: 16px / 1.5 system-ui, sans-serif; color: #24281f; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 18px 22px; border: 1px solid #d4cbb9; background: #fffdf8; }\n.ds-account-identity { min-width: 0; overflow-wrap: anywhere; }\n.ds-account-name, .ds-account-email { margin: 0; }\n.ds-account-name, .ds-account-role { font-weight: 650; }\n.ds-account-email, .ds-account-role { font-size: 0.875rem; }\n.ds-account-email { color: #5e5e50; }"
+    },
+    {
+      "name": "Выбранная заявка",
+      "kind": "custom",
+      "refersTo": "request-row-selected",
+      "description": "Строка очереди с заявителем, статусом и датой подачи.",
+      "html": "<button type=\"button\" class=\"ds-request\" aria-pressed=\"true\"><span><span class=\"ds-request-name\">Мария Смирнова</span><span class=\"ds-request-note\">maria@example.com</span></span><span><span class=\"ds-request-status\">На рассмотрении</span><time class=\"ds-request-note\" datetime=\"2026-12-15T10:42:00\">15.12.2026, 10:42</time></span></button>",
+      "css": ".ds-request { font: 16px / 1.5 system-ui, sans-serif; color: #24281f; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr); gap: 8px 16px; align-items: start; box-sizing: border-box; width: 100%; min-height: 80px; padding: 16px 22px; border: 0; border-bottom: 1px solid #d4cbb9; text-align: left; background: transparent; cursor: pointer; }\n.ds-request span, .ds-request time { display: block; overflow-wrap: anywhere; }\n.ds-request time { font-variant-numeric: tabular-nums; }\n.ds-request-name, .ds-request-status { font-weight: 650; }\n.ds-request-note, .ds-request-status { font-size: 0.875rem; }\n.ds-request-note { color: #5e5e50; }\n.ds-request-status { color: #79550e; }\n.ds-request:hover:not(:disabled), .ds-request[aria-pressed=\"true\"] { background: #eee9d9; }\n.ds-request:focus-visible { outline: 2px solid #79550e; outline-offset: -3px; }\n@media (max-width: 760px) { .ds-request { padding: 12px; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Лист согласования",
+    "overview": "Очередь и детали выбранной заявки образуют один лист. Администратор видит имя, почту, текущую и запрашиваемую роли и статус. Действия по заявке находятся под её данными.\n\nВход, регистрация и кабинет используют те же бумажные поверхности, тонкие линии и оливковые кнопки. Заголовки обозначают экран или раздел, детали записи читаются по строкам.",
+    "keyCharacteristics": [
+      "Тёплый фон, светлые панели и тонкие разделители.",
+      "Текстовые статусы и системный шрифт с кириллицей."
+    ],
+    "rules": [],
+    "dos": [],
+    "donts": []
+  }
+}

@@ -128,7 +128,7 @@ const {
 }
 
 .ui-button--danger:focus-visible {
-    box-shadow: 0 0 0 4px color-mix(in srgb, map.get(theme.$tokens, 'c-danger') 25%, transparent);
+    box-shadow: 0 0 0 3px map.get(theme.$tokens, 'c-danger');
 }
 
 .ui-button__icon {
