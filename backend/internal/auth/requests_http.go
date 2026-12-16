@@ -6,27 +6,27 @@ import (
 	"strconv"
 )
 
-func (h handler) getRequest(w http.ResponseWriter, r *http.Request) {
-	request, err := h.service.getRequest(r.Context(), sessionToken(r))
+func (h handler) getRequest(w http.ResponseWriter, r *http.Request, user User) {
+	request, err := h.service.store.getEmployeeRequest(r.Context(), user.ID)
 	requestResponse(w, http.StatusOK, request, err)
 }
 
-func (h handler) submitRequest(w http.ResponseWriter, r *http.Request) {
-	request, err := h.service.submitRequest(r.Context(), sessionToken(r))
+func (h handler) submitRequest(w http.ResponseWriter, r *http.Request, user User) {
+	request, err := h.service.store.createEmployeeRequest(r.Context(), user.ID)
 	requestResponse(w, http.StatusCreated, request, err)
 }
 
-func (h handler) listUsers(w http.ResponseWriter, r *http.Request) {
-	users, err := h.service.listUsers(r.Context(), sessionToken(r))
+func (h handler) listUsers(w http.ResponseWriter, r *http.Request, _ User) {
+	users, err := h.service.store.listUsers(r.Context())
 	requestResponse(w, http.StatusOK, users, err)
 }
 
-func (h handler) listRequests(w http.ResponseWriter, r *http.Request) {
-	requests, err := h.service.listRequests(r.Context(), sessionToken(r))
+func (h handler) listRequests(w http.ResponseWriter, r *http.Request, _ User) {
+	requests, err := h.service.store.listEmployeeRequests(r.Context())
 	requestResponse(w, http.StatusOK, requests, err)
 }
 
-func (h handler) decideRequest(w http.ResponseWriter, r *http.Request) {
+func (h handler) decideRequest(w http.ResponseWriter, r *http.Request, admin User) {
 	var input struct {
 		Status string `json:"status"`
 	}
@@ -37,16 +37,12 @@ func (h handler) decideRequest(w http.ResponseWriter, r *http.Request) {
 	if parseErr != nil {
 		id = 0
 	}
-	request, err := h.service.decideRequest(r.Context(), sessionToken(r), id, input.Status)
+	request, err := h.service.decideRequest(r.Context(), admin, id, input.Status)
 	requestResponse(w, http.StatusOK, request, err)
 }
 
 func requestResponse(w http.ResponseWriter, status int, body any, err error) {
 	switch {
-	case errors.Is(err, errUnauthenticated):
-		fail(w, http.StatusUnauthorized, "Требуется вход")
-	case errors.Is(err, errForbidden):
-		fail(w, http.StatusForbidden, "Недостаточно прав")
 	case errors.Is(err, errInvalidDecision):
 		fail(w, http.StatusBadRequest, "Некорректное решение по заявке")
 	case errors.Is(err, errRequestConflict):

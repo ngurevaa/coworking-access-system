@@ -17,17 +17,37 @@ type handler struct {
 
 func Register(mux *http.ServeMux, service *Service, secure bool) {
 	h := handler{service: service, secure: secure}
+	api := http.NewServeMux()
 	var csrf http.CrossOriginProtection
-	mux.Handle("POST /api/auth/login", csrf.Handler(http.HandlerFunc(h.login)))
-	mux.Handle("POST /api/auth/logout", csrf.Handler(http.HandlerFunc(h.logout)))
-	mux.HandleFunc("GET /api/auth/me", h.me)
-	mux.Handle("POST /api/auth/register", csrf.Handler(http.HandlerFunc(h.register)))
-	mux.HandleFunc("GET /api/employee-request", h.getRequest)
-	mux.Handle("POST /api/employee-request", csrf.Handler(http.HandlerFunc(h.submitRequest)))
-	mux.HandleFunc("GET /api/admin/users", h.listUsers)
-	mux.HandleFunc("GET /api/admin/employee-requests", h.listRequests)
-	mux.Handle("PATCH /api/admin/employee-requests/{id}", csrf.Handler(http.HandlerFunc(h.decideRequest)))
-	mux.HandleFunc("GET /api/rooms", h.listRooms)
+	mux.Handle("/api/", csrf.Handler(api))
+
+	api.HandleFunc("POST /api/auth/login", h.login)
+	api.HandleFunc("POST /api/auth/register", h.register)
+
+	const anyRole = ""
+	private := func(pattern, role string, next func(http.ResponseWriter, *http.Request, User)) {
+		api.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+			user, err := service.currentUser(r.Context(), sessionToken(r))
+			switch {
+			case errors.Is(err, errUnauthenticated):
+				fail(w, http.StatusUnauthorized, "Требуется вход")
+			case err != nil:
+				serverError(w, err)
+			case role != anyRole && role != user.Role:
+				fail(w, http.StatusForbidden, "Недостаточно прав")
+			default:
+				next(w, r, user)
+			}
+		})
+	}
+	private("POST /api/auth/logout", anyRole, h.logout)
+	private("GET /api/auth/me", anyRole, h.me)
+	private("GET /api/rooms", anyRole, h.listRooms)
+	private("GET /api/employee-request", anyRole, h.getRequest)
+	private("POST /api/employee-request", "guest", h.submitRequest)
+	private("GET /api/admin/users", "admin", h.listUsers)
+	private("GET /api/admin/employee-requests", "admin", h.listRequests)
+	private("PATCH /api/admin/employee-requests/{id}", "admin", h.decideRequest)
 }
 
 func (h handler) login(w http.ResponseWriter, r *http.Request) {
@@ -52,19 +72,11 @@ func (h handler) login(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (h handler) me(w http.ResponseWriter, r *http.Request) {
-	user, err := h.service.currentUser(r.Context(), sessionToken(r))
-	switch {
-	case errors.Is(err, errUnauthenticated):
-		fail(w, http.StatusUnauthorized, "Требуется вход")
-	case err != nil:
-		serverError(w, err)
-	default:
-		respond(w, http.StatusOK, user)
-	}
+func (h handler) me(w http.ResponseWriter, _ *http.Request, user User) {
+	respond(w, http.StatusOK, user)
 }
 
-func (h handler) logout(w http.ResponseWriter, r *http.Request) {
+func (h handler) logout(w http.ResponseWriter, r *http.Request, _ User) {
 	if err := h.service.logout(r.Context(), sessionToken(r)); err != nil {
 		serverError(w, err)
 		return

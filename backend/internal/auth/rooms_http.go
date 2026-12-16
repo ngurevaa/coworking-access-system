@@ -1,18 +1,12 @@
 package auth
 
-import (
-	"errors"
-	"net/http"
-)
+import "net/http"
 
-func (h handler) listRooms(w http.ResponseWriter, r *http.Request) {
-	rooms, err := h.service.listRooms(r.Context(), sessionToken(r))
-	switch {
-	case errors.Is(err, errUnauthenticated):
-		fail(w, http.StatusUnauthorized, "Требуется вход")
-	case err != nil:
+func (h handler) listRooms(w http.ResponseWriter, r *http.Request, user User) {
+	rooms, err := h.service.store.listRooms(r.Context(), user)
+	if err != nil {
 		serverError(w, err)
-	default:
-		respond(w, http.StatusOK, rooms)
+		return
 	}
+	respond(w, http.StatusOK, rooms)
 }
