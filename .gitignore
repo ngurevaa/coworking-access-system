@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 !.env.*.example
+*.seed
 
 # Go build and test output
 /backend/bin/

@@ -1,0 +1,6 @@
+.git
+.env
+.env.*
+**/*.seed
+frontend/node_modules
+frontend/dist
