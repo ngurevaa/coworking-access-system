@@ -7,10 +7,12 @@ services:
     volumes:
       - .:/workspace:cached
       - frontend-node-modules:/workspace/frontend/node_modules
+      - qr-signing-keys:/var/lib/coworking/keys
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB}?sslmode=disable
       COOKIE_SECURE: "false"
       HTTP_ADDR: 0.0.0.0:8080
+      QR_SIGNING_SEED_FILE: /var/lib/coworking/keys/qr-signing.seed
     ports:
       - "127.0.0.1:8080:8080"
       - "127.0.0.1:5173:5173"
@@ -20,3 +22,4 @@ services:
 
 volumes:
   frontend-node-modules:
+  qr-signing-keys:

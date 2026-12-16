@@ -20,12 +20,32 @@ func main() {
 	}
 }
 
+type apiServer struct {
+	*http.ServeMux
+	qrSigner *qrpass.Signer
+}
+
 func run(args []string) error {
-	if len(args) == 1 && args[0] == "check-qr-key" {
-		return checkQRKey()
+	if len(args) == 1 && args[0] == "init-qr-key" {
+		return initQRKey()
 	}
-	if len(args) != 0 && (len(args) != 3 || (args[0] != "create-employee" && args[0] != "create-admin")) {
-		return errors.New("usage: go run . [check-qr-key | create-employee EMAIL NAME | create-admin EMAIL NAME]")
+	checkOnly := len(args) == 1 && args[0] == "check-qr-key"
+	var api *apiServer
+	if len(args) == 0 || checkOnly {
+		signer, err := loadQRSigner()
+		if err != nil {
+			return fmt.Errorf("initialize QR signing: %w", err)
+		}
+		api = &apiServer{ServeMux: http.NewServeMux(), qrSigner: signer}
+		if err := api.checkQRKey(); err != nil {
+			return fmt.Errorf("check QR signing: %w", err)
+		}
+		if checkOnly {
+			log.Print("Ed25519 QR signature verified")
+			return nil
+		}
+	} else if len(args) != 3 || (args[0] != "create-employee" && args[0] != "create-admin") {
+		return errors.New("usage: go run . [init-qr-key | check-qr-key | create-employee EMAIL NAME | create-admin EMAIL NAME]")
 	}
 
 	dsn := os.Getenv("DATABASE_URL")
@@ -58,43 +78,35 @@ func run(args []string) error {
 		return nil
 	}
 	cancel()
-	return serve(service)
+	return api.serve(service)
 }
 
 // Exercise the configured key without issuing a pass or logging a token.
-func checkQRKey() error {
-	signer, err := qrpass.NewSigner(os.Getenv("QR_SIGNING_SEED"))
-	if err != nil {
-		return fmt.Errorf("QR_SIGNING_SEED: %w", err)
-	}
+func (api *apiServer) checkQRKey() error {
 	const roomID = 1
-	token, _, err := signer.Sign(roomID, time.Now())
+	token, _, err := api.qrSigner.Sign(roomID, time.Now())
 	if err != nil {
 		return err
 	}
-	if _, err := qrpass.Verify(signer.PublicKey(), token, roomID, time.Now()); err != nil {
-		return err
-	}
-	log.Print("Ed25519 QR signature verified")
-	return nil
+	_, err = qrpass.Verify(api.qrSigner.PublicKey(), token, roomID, time.Now())
+	return err
 }
 
-func serve(service *auth.Service) error {
+func (api *apiServer) serve(service *auth.Service) error {
 	addr := os.Getenv("HTTP_ADDR")
 	if addr == "" {
 		addr = "127.0.0.1:8080"
 	}
 
-	mux := http.NewServeMux()
-	auth.Register(mux, service, os.Getenv("COOKIE_SECURE") != "false")
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
+	auth.Register(api.ServeMux, service, os.Getenv("COOKIE_SECURE") != "false")
+	api.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte("{\"status\":\"ok\"}\n"))
 	})
 
 	server := &http.Server{
 		Addr:              addr,
-		Handler:           mux,
+		Handler:           api,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      15 * time.Second,

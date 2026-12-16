@@ -13,9 +13,9 @@ import (
 )
 
 const (
-	Lifetime = 30 * time.Second
-	prefix   = "cwp1."
-	idSize   = 16
+	Lifetime    = 30 * time.Second
+	prefix      = "cwp1."
+	idSize      = 16
 	payloadSize = idSize + 8 + 8
 )
 
@@ -45,6 +45,7 @@ func NewSigner(encodedSeed string) (*Signer, error) {
 		return nil, ErrInvalidKey
 	}
 	seed, err := base64.StdEncoding.Strict().DecodeString(encodedSeed)
+	defer clear(seed)
 	if err != nil || len(seed) != ed25519.SeedSize {
 		return nil, ErrInvalidKey
 	}
