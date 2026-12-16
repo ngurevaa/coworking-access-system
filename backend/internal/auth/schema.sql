@@ -7,6 +7,18 @@ CREATE TABLE IF NOT EXISTS users (
     active boolean NOT NULL DEFAULT true
 );
 
+-- Apply the same bcrypt format check to new and existing databases.
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT FROM pg_constraint
+        WHERE conrelid = 'users'::regclass AND conname = 'users_password_hash_bcrypt'
+    ) THEN
+        ALTER TABLE users ADD CONSTRAINT users_password_hash_bcrypt
+            CHECK (password_hash ~ '^[$]2[aby][$](0[4-9]|[12][0-9]|3[01])[$][./A-Za-z0-9]{53}$');
+    END IF;
+END $$;
+
 CREATE TABLE IF NOT EXISTS sessions (
     token_hash bytea PRIMARY KEY,
     user_id bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,

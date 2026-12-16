@@ -31,14 +31,24 @@ type User struct {
 	Role  string `json:"role"`
 }
 
+type passwordHash []byte
+
+func hashPassword(password string) (passwordHash, error) {
+	return bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+}
+
+func (hash passwordHash) matches(password string) bool {
+	return bcrypt.CompareHashAndPassword(hash, []byte(password)) == nil
+}
+
 type Service struct {
 	store         PostgresStore
-	dummyHash     []byte
+	dummyHash     passwordHash
 	passwordSlots chan struct{}
 }
 
 func NewService(store PostgresStore) (*Service, error) {
-	hash, err := bcrypt.GenerateFromPassword([]byte(rand.Text()), bcrypt.DefaultCost)
+	hash, err := hashPassword(rand.Text())
 	if err != nil {
 		return nil, err
 	}
@@ -94,11 +104,11 @@ func (s *Service) createUser(ctx context.Context, email, name, password, role st
 	default:
 		return errBusy
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	hash, err := hashPassword(password)
 	if err != nil {
 		return err
 	}
-	return s.store.createUser(ctx, email, name, string(hash), role)
+	return s.store.createUser(ctx, email, name, hash, role)
 }
 
 func (s *Service) login(ctx context.Context, email, password, previousToken string) (User, string, error) {
@@ -139,7 +149,7 @@ func (s *Service) authenticate(ctx context.Context, email, password string) (Use
 		account.passwordHash = s.dummyHash
 	}
 
-	if bcrypt.CompareHashAndPassword(account.passwordHash, []byte(password)) != nil || !account.active {
+	if !account.passwordHash.matches(password) || !account.active {
 		return User{}, errInvalidCredentials
 	}
 
@@ -163,6 +173,9 @@ func (s *Service) logout(ctx context.Context, token string) error {
 
 func sessionDigest(token string) []byte {
 	if len(token) != base64.RawURLEncoding.EncodedLen(32) {
+		return nil
+	}
+	if _, err := base64.RawURLEncoding.Strict().DecodeString(token); err != nil {
 		return nil
 	}
 	digest := sha256.Sum256([]byte(token))

@@ -22,7 +22,7 @@ func NewPostgresStore(db *pgxpool.Pool) PostgresStore {
 
 type credentials struct {
 	user         User
-	passwordHash []byte
+	passwordHash passwordHash
 	active       bool
 }
 
@@ -36,11 +36,11 @@ func Migrate(ctx context.Context, db *pgxpool.Pool) error {
 	})
 }
 
-func (s PostgresStore) createUser(ctx context.Context, email, name, hash, role string) error {
+func (s PostgresStore) createUser(ctx context.Context, email, name string, hash passwordHash, role string) error {
 	result, err := s.db.Exec(ctx, `
   INSERT INTO users (email, name, password_hash, role) VALUES ($1, $2, $3, $4)
   ON CONFLICT (email) DO NOTHING
- `, email, name, hash, role)
+ `, email, name, string(hash), role)
 	if err == nil && result.RowsAffected() == 0 {
 		return errEmailTaken
 	}
@@ -55,7 +55,7 @@ func (s PostgresStore) credentials(ctx context.Context, email string) (credentia
 	if errors.Is(err, pgx.ErrNoRows) {
 		return credentials{}, errUserNotFound
 	}
-	account.passwordHash = []byte(hash)
+	account.passwordHash = passwordHash(hash)
 	return account, err
 }
 
