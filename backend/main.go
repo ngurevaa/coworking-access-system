@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/ngurevaa/coworking-access-system/backend/internal/auth"
+	"github.com/ngurevaa/coworking-access-system/backend/internal/qrpass"
 )
 
 func main() {
@@ -20,8 +21,11 @@ func main() {
 }
 
 func run(args []string) error {
+	if len(args) == 1 && args[0] == "check-qr-key" {
+		return checkQRKey()
+	}
 	if len(args) != 0 && (len(args) != 3 || (args[0] != "create-employee" && args[0] != "create-admin")) {
-		return errors.New("usage: go run . [create-employee|create-admin EMAIL NAME]")
+		return errors.New("usage: go run . [check-qr-key | create-employee EMAIL NAME | create-admin EMAIL NAME]")
 	}
 
 	dsn := os.Getenv("DATABASE_URL")
@@ -55,6 +59,24 @@ func run(args []string) error {
 	}
 	cancel()
 	return serve(service)
+}
+
+// Exercise the configured key without issuing a pass or logging a token.
+func checkQRKey() error {
+	signer, err := qrpass.NewSigner(os.Getenv("QR_SIGNING_SEED"))
+	if err != nil {
+		return fmt.Errorf("QR_SIGNING_SEED: %w", err)
+	}
+	const roomID = 1
+	token, _, err := signer.Sign(roomID, time.Now())
+	if err != nil {
+		return err
+	}
+	if _, err := qrpass.Verify(signer.PublicKey(), token, roomID, time.Now()); err != nil {
+		return err
+	}
+	log.Print("Ed25519 QR signature verified")
+	return nil
 }
 
 func serve(service *auth.Service) error {
