@@ -48,6 +48,8 @@ func Register(mux *http.ServeMux, service *Service, secure bool) {
 	private("GET /api/admin/users", "admin", h.listUsers)
 	private("GET /api/admin/employee-requests", "admin", h.listRequests)
 	private("PATCH /api/admin/employee-requests/{id}", "admin", h.decideRequest)
+	private("POST /api/rooms/{id}/enter", anyRole, h.enterRoom)
+	private("POST /api/rooms/exit", anyRole, h.exitRoom)
 }
 
 func (h handler) login(w http.ResponseWriter, r *http.Request) {
