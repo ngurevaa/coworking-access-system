@@ -90,3 +90,40 @@ CREATE INDEX IF NOT EXISTS room_visits_active_by_room
 
 CREATE UNIQUE INDEX IF NOT EXISTS room_visits_one_active_per_user
     ON room_visits (user_id) WHERE exited_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS user_room_access (
+    user_id bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    room_id bigint NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+    PRIMARY KEY (user_id, room_id)
+);
+
+CREATE TABLE IF NOT EXISTS access_events (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    user_id bigint REFERENCES users(id) ON DELETE SET NULL,
+    room_id bigint REFERENCES rooms(id) ON DELETE SET NULL,
+
+    event_type text NOT NULL
+        CHECK (event_type IN ('entry', 'exit')),
+
+    success boolean NOT NULL,
+
+    reason text,
+
+    created_at timestamptz NOT NULL DEFAULT now(),
+
+    CHECK (
+        (success = true AND reason IS NULL)
+        OR
+        (success = false AND reason IS NOT NULL)
+    )
+);
+
+CREATE INDEX IF NOT EXISTS access_events_created_at
+    ON access_events (created_at DESC);
+
+CREATE INDEX IF NOT EXISTS access_events_user_id
+    ON access_events (user_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS access_events_room_id
+    ON access_events (room_id, created_at DESC);
+
