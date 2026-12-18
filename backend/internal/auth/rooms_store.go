@@ -27,11 +27,16 @@ func (s PostgresStore) listRooms(ctx context.Context, user User) ([]Room, error)
 				SELECT 1
 				FROM room_access_rules rule
 				WHERE rule.room_id = r.id AND rule.role = $1
-			)
+			) OR EXISTS (
+        		SELECT 1
+        		FROM user_room_access ura
+        		WHERE ura.room_id = r.id
+          		AND ura.user_id = $2
+    		)
 		)
 		GROUP BY r.id
 		ORDER BY r.id
-	`, user.Role)
+	`, user.Role, user.ID)
 	if err != nil {
 		return nil, err
 	}
