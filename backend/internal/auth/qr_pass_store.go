@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"time"
 
@@ -18,7 +19,7 @@ func createQRPass(ctx context.Context, tx pgx.Tx, userID int64, claims qrpass.Cl
 	return err
 }
 
-func (s PostgresStore) issueQRPass(ctx context.Context, userID, roomID int64, signer *qrpass.Signer) (issuedQRPass, error) {
+func (s PostgresStore) issueQRPass(ctx context.Context, userID, roomID int64, digest []byte, signer *qrpass.Signer) (issuedQRPass, error) {
 	var pass issuedQRPass
 	err := pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
 		// Serialize pass issuance for a user and read their current role.
@@ -30,6 +31,17 @@ func (s PostgresStore) issueQRPass(ctx context.Context, userID, roomID int64, si
 		if err != nil {
 			return err
 		}
+		var sessionActive bool
+		err = tx.QueryRow(ctx, `
+			SELECT EXISTS (SELECT 1 FROM sessions WHERE token_hash = $1 AND user_id = $2
+				AND expires_at > clock_timestamp())
+		`, digest, userID).Scan(&sessionActive)
+		if err != nil {
+			return err
+		}
+		if !sessionActive {
+			return errUnauthenticated
+		}
 
 		var lockedRoomID int64
 		err = tx.QueryRow(ctx, "SELECT id FROM rooms WHERE id = $1 AND active FOR UPDATE", roomID).Scan(&lockedRoomID)
@@ -40,7 +52,9 @@ func (s PostgresStore) issueQRPass(ctx context.Context, userID, roomID int64, si
 			return err
 		}
 
-		rows, err := tx.Query(ctx, roomOccupancyQuery, role, userID, roomID)
+		// Read occupancy after the room lock, including outstanding reservations.
+		now := time.Now().UTC().Truncate(time.Millisecond)
+		rows, err := tx.Query(ctx, roomOccupancyQuery, role, userID, roomID, now)
 		if err != nil {
 			return err
 		}
@@ -63,28 +77,31 @@ func (s PostgresStore) issueQRPass(ctx context.Context, userID, roomID int64, si
 		switch {
 		case inside:
 			return errAlreadyInside
-		case room.Available == 0:
+		case room.Occupied+room.Held-occupancy.OwnHeld >= room.Capacity:
 			return errRoomFull
-		case role == "guest" && room.GuestAvailable == 0:
+		case role == "guest" && room.GuestOccupied+occupancy.GuestHeld-occupancy.OwnHeld >= room.GuestLimit:
 			return errGuestSeatsFull
 		}
 
-		token, claims, err := signer.Sign(roomID, time.Now())
+		issuedAt := now
+		if occupancy.OwnIssuedAt != nil {
+			// Reloading the same pass can replace its token but cannot extend its reservation.
+			issuedAt = *occupancy.OwnIssuedAt
+		}
+		token, claims, err := signer.Sign(roomID, issuedAt)
 		if err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `
-			UPDATE qr_passes SET revoked_at = $2
-			WHERE user_id = $1 AND used_at IS NULL AND revoked_at IS NULL
-				AND issued_at <= $2 AND expires_at > $2
-		`, userID, claims.IssuedAt)
-		if err != nil {
+		if err := revokeUserQRPasses(ctx, tx, userID, now); err != nil {
 			return err
 		}
 		if err := createQRPass(ctx, tx, userID, claims); err != nil {
 			return err
 		}
-		pass = issuedQRPass{RoomID: roomID, Token: token, ExpiresAt: claims.ExpiresAt()}
+		pass = issuedQRPass{
+			PassID: hex.EncodeToString(claims.ID[:]), RoomID: roomID,
+			Token: token, ExpiresAt: claims.ExpiresAt(),
+		}
 		return nil
 	})
 	return pass, err
@@ -109,12 +126,22 @@ func (s PostgresStore) getQRPass(ctx context.Context, id [16]byte) (QRPass, erro
 	return pass, nil
 }
 
-func (s PostgresStore) revokeQRPass(ctx context.Context, id [16]byte, now time.Time) error {
-	result, err := s.db.Exec(ctx, `
+func revokeUserQRPasses(ctx context.Context, tx pgx.Tx, userID int64, now time.Time) error {
+	_, err := tx.Exec(ctx, `
 		UPDATE qr_passes SET revoked_at = $2
-		WHERE id = $1 AND used_at IS NULL AND revoked_at IS NULL
+		WHERE user_id = $1 AND used_at IS NULL AND revoked_at IS NULL
 			AND issued_at <= $2 AND expires_at > $2
-	`, pgtype.UUID{Bytes: id, Valid: true}, now)
+	`, userID, now)
+	return err
+}
+
+func (s PostgresStore) revokeQRPass(ctx context.Context, userID, roomID int64, id [16]byte, now time.Time) error {
+	result, err := s.db.Exec(ctx, `
+		UPDATE qr_passes SET revoked_at = $4
+		WHERE id = $1 AND user_id = $2 AND room_id = $3
+			AND used_at IS NULL AND revoked_at IS NULL
+			AND issued_at <= $4 AND expires_at > $4
+	`, pgtype.UUID{Bytes: id, Valid: true}, userID, roomID, now)
 	if err == nil && result.RowsAffected() == 0 {
 		return errQRPassUnavailable
 	}

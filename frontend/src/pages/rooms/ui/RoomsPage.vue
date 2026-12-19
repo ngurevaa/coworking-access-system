@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    computed,
     onBeforeUnmount,
     onMounted,
     ref,
@@ -7,6 +8,7 @@ import {
 
 import type { IRoom } from '@/entities/room';
 import type { IUser } from '@/entities/user';
+
 import { listRooms } from '../api/rooms';
 
 import { UiButton } from '@/shared/ui/button';
@@ -20,12 +22,14 @@ const isLoading = ref(true);
 const error = ref('');
 let refreshTimer: number | undefined;
 
+const selectedRoom = computed(() => rooms.value.find((room) => room.id === selectedRoomId.value));
+
 function occupancyPercent(room: IRoom): number {
     return Math.min(100, Math.round((room.occupied / room.capacity) * 100));
 }
 
 function hasRoomPlaces(room: IRoom): boolean {
-    return (role === 'guest' ? room.guestAvailable : room.available) > 0;
+    return room.ownReservation || (role === 'guest' ? room.guestAvailable : room.available) > 0;
 }
 
 function selectionLabel(room: IRoom): string {
@@ -69,6 +73,12 @@ function selectRoom(room: IRoom) {
     window.sessionStorage.setItem(selectedRoomStorageKey, String(room.id));
 }
 
+function continueToPass() {
+    if (selectedRoom.value && hasRoomPlaces(selectedRoom.value)) {
+        window.location.assign(`/rooms/${selectedRoom.value.id}/pass`);
+    }
+}
+
 onMounted(() => {
     void loadRooms();
     refreshTimer = window.setInterval(() => void loadRooms(true), 15_000);
@@ -110,52 +120,63 @@ onBeforeUnmount(() => {
         >
             Загружаем помещения…
         </p>
-        <div
-            v-else-if="rooms.length"
-            class="rooms-page__list"
-            role="list"
-            aria-label="Доступные помещения"
-        >
-            <section
-                v-for="room in rooms"
-                :key="room.id"
-                class="rooms-page__card"
-                :class="{ 'rooms-page__card--selected': selectedRoomId === room.id }"
-                role="listitem"
+        <template v-else-if="rooms.length">
+            <div
+                class="rooms-page__list"
+                role="list"
+                aria-label="Доступные помещения"
             >
-                <div class="rooms-page__details">
-                    <p class="rooms-page__name">{{ room.name }}</p>
-                    <p class="rooms-page__fact">
-                        {{ room.occupied }} из {{ room.capacity }} занято
-                    </p>
-                    <div
-                        class="rooms-page__progress"
-                        role="progressbar"
-                        :aria-label="`Занято мест в помещении ${room.name}`"
-                        aria-valuemin="0"
-                        :aria-valuemax="room.capacity"
-                        :aria-valuenow="room.occupied"
-                    >
-                        <span :style="{ width: `${occupancyPercent(room)}%` }"></span>
+                <section
+                    v-for="room in rooms"
+                    :key="room.id"
+                    class="rooms-page__card"
+                    :class="{ 'rooms-page__card--selected': selectedRoomId === room.id }"
+                    role="listitem"
+                >
+                    <div class="rooms-page__details">
+                        <p class="rooms-page__name">{{ room.name }}</p>
+                        <p class="rooms-page__fact">
+                            {{ room.occupied }} из {{ room.capacity }} занято
+                        </p>
+                        <div
+                            class="rooms-page__progress"
+                            role="progressbar"
+                            :aria-label="`Занято мест в помещении ${room.name}`"
+                            aria-valuemin="0"
+                            :aria-valuemax="room.capacity"
+                            :aria-valuenow="room.occupied"
+                        >
+                            <span :style="{ width: `${occupancyPercent(room)}%` }"></span>
+                        </div>
+                        <p class="rooms-page__fact">
+                            Резерв сотрудникам: {{ room.employeeReservedSeats }}
+                        </p>
                     </div>
-                    <p class="rooms-page__fact">
-                        Резерв сотрудникам: {{ room.employeeReservedSeats }}
-                    </p>
-                </div>
-                <div class="rooms-page__actions">
-                    <p class="rooms-page__fact">Гостям доступно: {{ room.guestAvailable }}</p>
-                    <UiButton
-                        variant="primary"
-                        :disabled="!hasRoomPlaces(room)"
-                        :aria-pressed="selectedRoomId === room.id"
-                        :aria-label="`${selectionLabel(room)}: ${room.name}`"
-                        @click="selectRoom(room)"
-                    >
-                        {{ selectionLabel(room) }}
-                    </UiButton>
-                </div>
-            </section>
-        </div>
+                    <div class="rooms-page__actions">
+                        <div>
+                            <p class="rooms-page__fact">Свободно: {{ room.available }}</p>
+                            <p class="rooms-page__fact">Гостям доступно: {{ room.guestAvailable }}</p>
+                        </div>
+                        <UiButton
+                            variant="primary"
+                            :disabled="!hasRoomPlaces(room)"
+                            :aria-pressed="selectedRoomId === room.id"
+                            :aria-label="`${selectionLabel(room)}: ${room.name}`"
+                            @click="selectRoom(room)"
+                        >
+                            {{ selectionLabel(room) }}
+                        </UiButton>
+                    </div>
+                </section>
+            </div>
+            <div class="rooms-page__continue">
+                <UiButton
+                    variant="primary"
+                    :disabled="!selectedRoom || !hasRoomPlaces(selectedRoom)"
+                    @click="continueToPass"
+                >Получить пропуск</UiButton>
+            </div>
+        </template>
         <p
             v-else
             class="page-note"
@@ -252,6 +273,11 @@ onBeforeUnmount(() => {
     justify-items: start;
 }
 
+.rooms-page__continue {
+    display: flex;
+    justify-content: flex-end;
+}
+
 @media (width <= 600px) {
     .rooms-page__list {
         grid-template-columns: minmax(0, 1fr);
@@ -259,6 +285,10 @@ onBeforeUnmount(() => {
 
     .rooms-page__card {
         padding: 18px;
+    }
+
+    .rooms-page__continue > * {
+        width: 100%;
     }
 }
 </style>

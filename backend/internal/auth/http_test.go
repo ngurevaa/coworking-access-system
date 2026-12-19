@@ -54,6 +54,7 @@ func TestPrivateRoutesRejectMissingOrMalformedSession(t *testing.T) {
 		"POST /api/auth/logout",
 		"GET /api/rooms",
 		"POST /api/rooms/1/passes",
+		"DELETE /api/rooms/1/passes/00000000000000000000000000000000",
 		"GET /api/employee-request",
 		"POST /api/employee-request",
 		"GET /api/admin/users",

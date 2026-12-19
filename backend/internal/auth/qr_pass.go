@@ -17,6 +17,7 @@ var (
 )
 
 type issuedQRPass struct {
+	PassID    string    `json:"passId"`
 	RoomID    int64     `json:"roomId"`
 	Token     string    `json:"token"`
 	ExpiresAt time.Time `json:"expiresAt"`

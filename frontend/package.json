@@ -10,6 +10,7 @@
         "type-checker": "vue-tsc --noEmit"
     },
     "dependencies": {
+        "qrcode-generator": "2.0.4",
         "vue": "3.5.43"
     },
     "devDependencies": {

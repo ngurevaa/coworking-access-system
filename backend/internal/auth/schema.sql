@@ -140,4 +140,6 @@ CREATE TABLE IF NOT EXISTS qr_passes (
 
 CREATE INDEX IF NOT EXISTS qr_passes_user_id ON qr_passes (user_id);
 CREATE INDEX IF NOT EXISTS qr_passes_room_id ON qr_passes (room_id);
+CREATE INDEX IF NOT EXISTS qr_passes_active_room_expiry
+    ON qr_passes (room_id, expires_at) WHERE used_at IS NULL AND revoked_at IS NULL;
 
