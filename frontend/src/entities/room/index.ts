@@ -4,6 +4,8 @@ export interface IRoom {
     capacity: number;
     employeeReservedSeats: number;
     occupied: number;
+    held: number;
+    ownReservation: boolean;
     available: number;
     guestLimit: number;
     guestOccupied: number;

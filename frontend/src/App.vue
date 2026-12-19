@@ -8,7 +8,7 @@ import AccountPage from './pages/account';
 import AdminPage from './pages/admin';
 import type { ILoginPayload } from './pages/login';
 import LoginPage, { useLoginPage } from './pages/login';
-import RoomsPage from './pages/rooms';
+import RoomsPage, { RoomPassPage } from './pages/rooms';
 import { UiButton } from '@/shared/ui/button';
 
 const session = useLoginPage();
@@ -24,7 +24,10 @@ const currentPath = window.location.pathname.replace(/\/$/, '') || '/';
 const isAdminPage = currentPath === '/admin';
 const isRoomsPage = currentPath === '/' || currentPath === '/rooms';
 const isAccountPage = currentPath === '/account';
+const passRoomId = Number(currentPath.match(/^\/rooms\/([1-9]\d*)\/pass$/)?.[1]);
+const isPassPage = Number.isSafeInteger(passRoomId) && passRoomId > 0;
 const main = useTemplateRef('main');
+const roomPass = useTemplateRef('roomPass');
 
 async function signIn(payload: ILoginPayload) {
     await session.submitLogin(payload);
@@ -38,7 +41,7 @@ async function signOut() {
     await submitLogout();
     if (!user.value) {
         window.sessionStorage.removeItem('coworking.selectedRoomId');
-        if (isAdminPage) {
+        if (isAdminPage || isPassPage) {
             window.location.replace('/');
         }
     }
@@ -61,16 +64,19 @@ async function signOut() {
                 >
                     <a
                         href="/"
-                        :aria-current="isRoomsPage ? 'page' : undefined"
+                        :aria-current="isRoomsPage || isPassPage ? 'page' : undefined"
+                        @click="roomPass?.leave($event)"
                     >Помещения</a>
                     <a
                         href="/account"
                         :aria-current="isAccountPage ? 'page' : undefined"
+                        @click="roomPass?.leave($event)"
                     >Личный кабинет</a>
                     <a
                         v-if="user.role === 'admin'"
                         href="/admin"
                         :aria-current="isAdminPage ? 'page' : undefined"
+                        @click="roomPass?.leave($event)"
                     >Админка</a>
                 </nav>
                 <UiButton
@@ -106,6 +112,12 @@ async function signOut() {
                 <RoomsPage
                     v-if="isRoomsPage"
                     :role="user.role"
+                />
+                <RoomPassPage
+                    v-else-if="isPassPage"
+                    :key="user.id"
+                    ref="roomPass"
+                    :room-id="passRoomId"
                 />
                 <AccountPage
                     v-else-if="isAccountPage"

@@ -3,12 +3,15 @@ package auth
 import (
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/ngurevaa/coworking-access-system/backend/internal/qrpass"
 )
 
@@ -46,8 +49,8 @@ func TestQRPassIssuancePostgres(t *testing.T) {
 
 	guestID, guest := createAccount("pass-guest@example.test", "guest")
 	employeeID, employee := createAccount("pass-employee@example.test", "employee")
-	_, admin := createAccount("pass-admin@example.test", "admin")
-	visitorID, _ := createAccount("pass-visitor@example.test", "guest")
+	adminID, admin := createAccount("pass-admin@example.test", "admin")
+	visitorID, visitor := createAccount("pass-visitor@example.test", "guest")
 
 	var roomID int64
 	err = db.QueryRow(ctx, `
@@ -75,7 +78,7 @@ func TestQRPassIssuancePostgres(t *testing.T) {
 		if err != nil {
 			t.Fatalf("issued token verification: %v", err)
 		}
-		if pass.RoomID != roomID || !pass.ExpiresAt.Equal(claims.ExpiresAt()) {
+		if pass.PassID != hex.EncodeToString(claims.ID[:]) || pass.RoomID != roomID || !pass.ExpiresAt.Equal(claims.ExpiresAt()) {
 			t.Fatalf("unexpected API response: %+v", pass)
 		}
 		stored, err := store.getQRPass(ctx, claims.ID)
@@ -91,12 +94,66 @@ func TestQRPassIssuancePostgres(t *testing.T) {
 	checkAPI(t, api, "POST /api/rooms/999999/passes", "", guest, http.StatusNotFound)
 	checkAPI(t, api, route, "", guest, http.StatusForbidden)
 	execute("INSERT INTO user_room_access (user_id, room_id) VALUES ($1, $2)", guestID, roomID)
+	execute("INSERT INTO user_room_access (user_id, room_id) VALUES ($1, $2)", visitorID, roomID)
 	execute("INSERT INTO room_access_rules (room_id, role) VALUES ($1, 'employee')", roomID)
+
+	// Both guests request the last guest seat at the same time.
+	start := make(chan struct{})
+	results := make(chan error, 2)
+	for _, owner := range []struct {
+		id     int64
+		cookie *http.Cookie
+	}{{guestID, guest}, {visitorID, visitor}} {
+		go func() {
+			<-start
+			_, err := store.issueQRPass(ctx, owner.id, roomID, sessionDigest(owner.cookie.Value), signer)
+			results <- err
+		}()
+	}
+	close(start)
+	succeeded, denied := 0, 0
+	for range 2 {
+		switch err := <-results; {
+		case err == nil:
+			succeeded++
+		case errors.Is(err, errGuestSeatsFull):
+			denied++
+		default:
+			t.Fatalf("unexpected reservation result: %v", err)
+		}
+	}
+	if succeeded != 1 || denied != 1 {
+		t.Fatalf("expected one reservation and one refusal, got %d and %d", succeeded, denied)
+	}
+	// Simulate the lapse of the winning reservation without waiting 30 seconds.
+	execute(`UPDATE qr_passes SET issued_at = issued_at - interval '31 seconds',
+		expires_at = expires_at - interval '31 seconds' WHERE room_id = $1`, roomID)
+
+	roomFor := func(id int64, role string) Room {
+		t.Helper()
+		rooms, err := store.listRooms(ctx, User{ID: id, Role: role})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, room := range rooms {
+			if room.ID == roomID {
+				return room
+			}
+		}
+		t.Fatal("test room not found")
+		return Room{}
+	}
 
 	first := issue(guest, guestID)
 	second := issue(guest, guestID)
+	cancelRoute := func(claims qrpass.Claims) string {
+		return fmt.Sprintf("DELETE /api/rooms/%d/passes/%s", roomID, hex.EncodeToString(claims.ID[:]))
+	}
+	checkAPI(t, api, cancelRoute(second), "", nil, http.StatusUnauthorized)
+	checkAPI(t, api, cancelRoute(second), "", visitor, http.StatusNoContent)
+	checkAPI(t, api, cancelRoute(first), "", guest, http.StatusNoContent)
 	previous, err := store.getQRPass(ctx, first.ID)
-	if err != nil || previous.RevokedAt == nil || first.ID == second.ID {
+	if err != nil || previous.RevokedAt == nil || first.ID == second.ID || !second.ExpiresAt().Equal(first.ExpiresAt()) {
 		t.Fatalf("previous pass was not revoked: %+v, %v", previous, err)
 	}
 	var visits int
@@ -104,16 +161,75 @@ func TestQRPassIssuancePostgres(t *testing.T) {
 		t.Fatalf("issuing a pass affected occupancy: %d, %v", visits, err)
 	}
 
-	execute("INSERT INTO room_visits (user_id, room_id, role_at_entry) VALUES ($1, $2, 'guest')", visitorID, roomID)
-	checkAPI(t, api, route, "", guest, http.StatusConflict)
+	ownerRoom, otherRoom := roomFor(guestID, "guest"), roomFor(visitorID, "guest")
+	if ownerRoom.Occupied != 0 || ownerRoom.Held != 1 || ownerRoom.Available != 1 ||
+		ownerRoom.GuestAvailable != 0 || !ownerRoom.OwnReservation || otherRoom.OwnReservation {
+		t.Fatalf("incorrect availability for owner or other user: %+v, %+v", ownerRoom, otherRoom)
+	}
+	checkAPI(t, api, route, "", visitor, http.StatusConflict)
+	execute("DELETE FROM user_room_access WHERE user_id = $1 AND room_id = $2", guestID, roomID)
+	checkAPI(t, api, route, "", guest, http.StatusForbidden)
 	active, err := store.getQRPass(ctx, second.ID)
 	if err != nil || active.RevokedAt != nil {
 		t.Fatalf("failed issuance revoked previous pass: %+v, %v", active, err)
 	}
-	issue(employee, employeeID)
-	execute("INSERT INTO room_visits (user_id, room_id, role_at_entry) VALUES ($1, $2, 'employee')", employeeID, roomID)
+	execute("INSERT INTO user_room_access (user_id, room_id) VALUES ($1, $2)", guestID, roomID)
+	employeePass := issue(employee, employeeID)
+	checkAPI(t, api, route, "", admin, http.StatusConflict)
+
+	checkAPI(t, api, cancelRoute(second), "", guest, http.StatusNoContent)
+	checkAPI(t, api, cancelRoute(second), "", guest, http.StatusNoContent)
+	cancelled, err := store.getQRPass(ctx, second.ID)
+	if err != nil || cancelled.RevokedAt == nil || roomFor(visitorID, "guest").GuestAvailable != 1 {
+		t.Fatalf("cancelling the pass did not release its seat: %+v, %v", cancelled, err)
+	}
+	visitorPass := issue(visitor, visitorID)
+
+	// Model the future entry transaction: consuming a reservation and starting a visit keeps
+	// exactly one seat allocated to that user, with no double counting.
+	enter := func(claims qrpass.Claims, id int64, role string) {
+		t.Helper()
+		err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+			if err := markQRPassUsed(ctx, tx, claims.ID, time.Now()); err != nil {
+				return err
+			}
+			_, err := tx.Exec(ctx, "INSERT INTO room_visits (user_id, room_id, role_at_entry) VALUES ($1, $2, $3)", id, roomID, role)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	enter(visitorPass, visitorID, "guest")
+	checkAPI(t, api, cancelRoute(visitorPass), "", visitor, http.StatusNoContent)
+	room := roomFor(guestID, "guest")
+	if room.Occupied != 1 || room.Held != 1 || room.Available != 0 || room.GuestAvailable != 0 {
+		t.Fatalf("reservation and visit were counted incorrectly: %+v", room)
+	}
+	enter(employeePass, employeeID, "employee")
 	checkAPI(t, api, route, "", admin, http.StatusConflict)
 	checkAPI(t, api, route, "", employee, http.StatusConflict)
+
+	var otherRoomID int64
+	if err := db.QueryRow(ctx, "SELECT id FROM rooms WHERE id <> $1 ORDER BY id LIMIT 1", roomID).Scan(&otherRoomID); err != nil {
+		t.Fatal(err)
+	}
+	logoutPass, err := store.issueQRPass(ctx, adminID, otherRoomID, sessionDigest(admin.Value), signer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkAPI(t, api, "POST /api/auth/logout", "", admin, http.StatusNoContent)
+	logoutClaims, err := qrpass.Verify(signer.PublicKey(), logoutPass.Token, otherRoomID, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	logoutStored, err := store.getQRPass(ctx, logoutClaims.ID)
+	if err != nil || logoutStored.RevokedAt == nil {
+		t.Fatalf("logout did not revoke the pass: %+v, %v", logoutStored, err)
+	}
+	if _, err := store.issueQRPass(ctx, adminID, otherRoomID, sessionDigest(admin.Value), signer); !errors.Is(err, errUnauthenticated) {
+		t.Fatalf("logged-out session issued a pass: %v", err)
+	}
 
 	execute("UPDATE rooms SET active = false WHERE id = $1", roomID)
 	checkAPI(t, api, route, "", guest, http.StatusNotFound)

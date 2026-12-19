@@ -92,12 +92,12 @@ func TestQRPassStorage(t *testing.T) {
 	if err := consume(claims.ID, now); !errors.Is(err, errQRPassUnavailable) {
 		t.Fatalf("second use: %v", err)
 	}
-	if err := store.revokeQRPass(ctx, claims.ID, now); !errors.Is(err, errQRPassUnavailable) {
+	if err := store.revokeQRPass(ctx, userID, roomID, claims.ID, now); !errors.Is(err, errQRPassUnavailable) {
 		t.Fatalf("revoking a used pass: %v", err)
 	}
 
 	revoked := createPass()
-	if err := store.revokeQRPass(ctx, revoked.ID, now); err != nil {
+	if err := store.revokeQRPass(ctx, userID, roomID, revoked.ID, now); err != nil {
 		t.Fatal(err)
 	}
 	if at := readPass(revoked.ID).RevokedAt; at == nil || !at.Equal(now) {
@@ -106,7 +106,7 @@ func TestQRPassStorage(t *testing.T) {
 	if err := consume(revoked.ID, now); !errors.Is(err, errQRPassUnavailable) {
 		t.Fatalf("using a revoked pass: %v", err)
 	}
-	if err := store.revokeQRPass(ctx, revoked.ID, now); !errors.Is(err, errQRPassUnavailable) {
+	if err := store.revokeQRPass(ctx, userID, roomID, revoked.ID, now); !errors.Is(err, errQRPassUnavailable) {
 		t.Fatalf("revoking a revoked pass: %v", err)
 	}
 
@@ -114,7 +114,7 @@ func TestQRPassStorage(t *testing.T) {
 	if err := consume(expired.ID, expired.ExpiresAt()); !errors.Is(err, errQRPassUnavailable) {
 		t.Fatalf("using an expired pass: %v", err)
 	}
-	if err := store.revokeQRPass(ctx, expired.ID, expired.ExpiresAt()); !errors.Is(err, errQRPassUnavailable) {
+	if err := store.revokeQRPass(ctx, userID, roomID, expired.ID, expired.ExpiresAt()); !errors.Is(err, errQRPassUnavailable) {
 		t.Fatalf("revoking an expired pass: %v", err)
 	}
 	if err := consume(expired.ID, now.Add(-time.Millisecond)); !errors.Is(err, errQRPassUnavailable) {

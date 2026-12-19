@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"errors"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -91,6 +92,22 @@ func (s PostgresStore) sessionUser(ctx context.Context, digest []byte) (User, er
 }
 
 func (s PostgresStore) deleteSession(ctx context.Context, digest []byte) error {
-	_, err := s.db.Exec(ctx, "DELETE FROM sessions WHERE token_hash = $1", digest)
-	return err
+	return pgx.BeginFunc(ctx, s.db, func(tx pgx.Tx) error {
+		var userID int64
+		err := tx.QueryRow(ctx, `
+			SELECT u.id FROM users u JOIN sessions s ON s.user_id = u.id
+			WHERE s.token_hash = $1 FOR UPDATE OF u
+		`, digest).Scan(&userID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		result, err := tx.Exec(ctx, "DELETE FROM sessions WHERE token_hash = $1", digest)
+		if err != nil || result.RowsAffected() == 0 {
+			return err
+		}
+		return revokeUserQRPasses(ctx, tx, userID, time.Now())
+	})
 }
