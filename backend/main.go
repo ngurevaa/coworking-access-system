@@ -98,7 +98,7 @@ func (api *apiServer) serve(service *auth.Service) error {
 		addr = "127.0.0.1:8080"
 	}
 
-	auth.Register(api.ServeMux, service, os.Getenv("COOKIE_SECURE") != "false")
+	auth.Register(api.ServeMux, service, os.Getenv("COOKIE_SECURE") != "false", api.qrSigner)
 	api.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte("{\"status\":\"ok\"}\n"))

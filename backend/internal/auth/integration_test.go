@@ -55,7 +55,7 @@ func TestAuthenticationPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	api := http.NewServeMux()
-	Register(api, service, true)
+	Register(api, service, true, nil)
 	password := rand.Text()
 	body := fmt.Sprintf(`{"email":"guest@example.test","name":"Guest","password":%q}`, password)
 	checkAPI(t, api, "POST /api/auth/register", body, nil, http.StatusCreated)

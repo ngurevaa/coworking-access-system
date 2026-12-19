@@ -15,28 +15,29 @@ type roomOccupancy struct {
 	GuestOccupied         int
 }
 
-func (s PostgresStore) listRooms(ctx context.Context, user User) ([]Room, error) {
-	rows, err := s.db.Query(ctx, `
+const roomOccupancyQuery = `
 		SELECT r.id, r.name, r.capacity, r.employee_reserved_seats,
 			count(v.id)::integer AS occupied,
 			(count(v.id) FILTER (WHERE v.role_at_entry = 'guest'))::integer AS guest_occupied
 		FROM rooms r
 		LEFT JOIN room_visits v ON v.room_id = r.id AND v.exited_at IS NULL
-		WHERE r.active AND (
+		WHERE r.active AND ($3::bigint IS NULL OR r.id = $3) AND (
 			$1 = 'admin' OR EXISTS (
 				SELECT 1
 				FROM room_access_rules rule
 				WHERE rule.room_id = r.id AND rule.role = $1
 			) OR EXISTS (
-        		SELECT 1
-        		FROM user_room_access ura
-        		WHERE ura.room_id = r.id
-          		AND ura.user_id = $2
-    		)
+				SELECT 1
+				FROM user_room_access ura
+				WHERE ura.room_id = r.id AND ura.user_id = $2
+			)
 		)
 		GROUP BY r.id
 		ORDER BY r.id
-	`, user.Role, user.ID)
+	`
+
+func (s PostgresStore) listRooms(ctx context.Context, user User) ([]Room, error) {
+	rows, err := s.db.Query(ctx, roomOccupancyQuery, user.Role, user.ID, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -46,17 +47,22 @@ func (s PostgresStore) listRooms(ctx context.Context, user User) ([]Room, error)
 	}
 	rooms := make([]Room, len(occupancies))
 	for i, occupancy := range occupancies {
-		rooms[i] = Room{
-			ID:                    occupancy.ID,
-			Name:                  occupancy.Name,
-			Capacity:              occupancy.Capacity,
-			EmployeeReservedSeats: occupancy.EmployeeReservedSeats,
-			Occupied:              occupancy.Occupied,
-			Available:             max(0, occupancy.Capacity-occupancy.Occupied),
-			GuestLimit:            max(0, occupancy.Capacity-occupancy.EmployeeReservedSeats),
-			GuestOccupied:         occupancy.GuestOccupied,
-		}
-		rooms[i].GuestAvailable = min(rooms[i].Available, max(0, rooms[i].GuestLimit-rooms[i].GuestOccupied))
+		rooms[i] = occupancy.room()
 	}
 	return rooms, nil
+}
+
+func (occupancy roomOccupancy) room() Room {
+	room := Room{
+		ID:                    occupancy.ID,
+		Name:                  occupancy.Name,
+		Capacity:              occupancy.Capacity,
+		EmployeeReservedSeats: occupancy.EmployeeReservedSeats,
+		Occupied:              occupancy.Occupied,
+		Available:             max(0, occupancy.Capacity-occupancy.Occupied),
+		GuestLimit:            max(0, occupancy.Capacity-occupancy.EmployeeReservedSeats),
+		GuestOccupied:         occupancy.GuestOccupied,
+	}
+	room.GuestAvailable = min(room.Available, max(0, room.GuestLimit-room.GuestOccupied))
+	return room
 }
