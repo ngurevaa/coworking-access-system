@@ -6,17 +6,20 @@ import (
 	"io"
 	"log"
 	"net/http"
+
+	"github.com/ngurevaa/coworking-access-system/backend/internal/qrpass"
 )
 
 const cookieName = "coworking_session"
 
 type handler struct {
-	service *Service
-	secure  bool
+	service  *Service
+	secure   bool
+	qrSigner *qrpass.Signer
 }
 
-func Register(mux *http.ServeMux, service *Service, secure bool) {
-	h := handler{service: service, secure: secure}
+func Register(mux *http.ServeMux, service *Service, secure bool, signer *qrpass.Signer) {
+	h := handler{service: service, secure: secure, qrSigner: signer}
 	api := http.NewServeMux()
 	var csrf http.CrossOriginProtection
 	mux.Handle("/api/", csrf.Handler(api))
@@ -43,6 +46,7 @@ func Register(mux *http.ServeMux, service *Service, secure bool) {
 	private("POST /api/auth/logout", anyRole, h.logout)
 	private("GET /api/auth/me", anyRole, h.me)
 	private("GET /api/rooms", anyRole, h.listRooms)
+	private("POST /api/rooms/{roomId}/passes", anyRole, h.issueQRPass)
 	private("GET /api/employee-request", anyRole, h.getRequest)
 	private("POST /api/employee-request", "guest", h.submitRequest)
 	private("GET /api/admin/users", "admin", h.listUsers)

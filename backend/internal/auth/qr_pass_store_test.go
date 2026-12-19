@@ -29,11 +29,16 @@ func TestQRPassStorage(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Now().UTC().Truncate(time.Millisecond)
+	savePass := func(claims qrpass.Claims) error {
+		return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+			return createQRPass(ctx, tx, userID, claims)
+		})
+	}
 	createPass := func() qrpass.Claims {
 		t.Helper()
 		claims := qrpass.Claims{RoomID: roomID, IssuedAt: now}
 		rand.Read(claims.ID[:])
-		if err := store.createQRPass(ctx, userID, claims); err != nil {
+		if err := savePass(claims); err != nil {
 			t.Fatal(err)
 		}
 		return claims
@@ -59,7 +64,7 @@ func TestQRPassStorage(t *testing.T) {
 		pass.UsedAt != nil || pass.RevokedAt != nil {
 		t.Fatalf("unexpected stored pass: %+v", pass)
 	}
-	if err := store.createQRPass(ctx, userID, claims); err == nil {
+	if err := savePass(claims); err == nil {
 		t.Fatal("duplicate pass ID was accepted")
 	}
 	if _, err := store.getQRPass(ctx, [16]byte{}); !errors.Is(err, errQRPassNotFound) {
