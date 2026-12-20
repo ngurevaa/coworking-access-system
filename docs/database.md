@@ -30,7 +30,7 @@ erDiagram
 | `id` | bigint | PK, идентификатор пользователя |
 | `email` | text | Уникальный email |
 | `name` | text | Имя |
-| `password_hash` | text | Хеш пароля (bcrypt) |
+| `password_hash` | text | Хеш пароля (bcrypt), формат проверяется ограничением CHECK |
 | `role` | text | guest, employee или admin |
 | `active` | boolean | Активность учётной записи |
 
@@ -62,6 +62,8 @@ erDiagram
 | `capacity` | integer | Вместимость |
 | `employee_reserved_seats` | integer | Постоянный резерв для сотрудников (от 0 до capacity) |
 | `active` | boolean | Доступность помещения |
+
+При первоначальном запуске создаются демонстрационные помещения «Общая рабочая зона» (20 мест, резерв 8) и «Тихая зона» (6 мест, резерв 2).
 
 ### room_access_rules
 
