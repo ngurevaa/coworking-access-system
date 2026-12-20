@@ -48,11 +48,13 @@ func checkAPI(t *testing.T, api http.Handler, route, body string, cookie *http.C
 
 func TestPrivateRoutesRejectMissingOrMalformedSession(t *testing.T) {
 	api := http.NewServeMux()
-	Register(api, &Service{}, true)
+	Register(api, &Service{}, true, nil)
 	for _, route := range []string{
 		"GET /api/auth/me",
 		"POST /api/auth/logout",
 		"GET /api/rooms",
+		"POST /api/rooms/1/passes",
+		"DELETE /api/rooms/1/passes/00000000000000000000000000000000",
 		"GET /api/employee-request",
 		"POST /api/employee-request",
 		"GET /api/admin/users",
@@ -74,10 +76,10 @@ func TestPrivateRoutesRejectMissingOrMalformedSession(t *testing.T) {
 
 func TestPublicAuthRoutes(t *testing.T) {
 	api := http.NewServeMux()
-	Register(api, &Service{}, true)
+	Register(api, &Service{}, true, nil)
 	checkAPI(t, api, "POST /api/auth/login", "{}", nil, http.StatusUnauthorized)
 	checkAPI(t, api, "POST /api/auth/register", "{}", nil, http.StatusBadRequest)
-	for _, path := range []string{"/api/auth/login", "/api/auth/register", "/api/auth/logout"} {
+	for _, path := range []string{"/api/auth/login", "/api/auth/register", "/api/auth/logout", "/api/rooms/1/passes"} {
 		req := httptest.NewRequest(http.MethodPost, path, nil)
 		req.Header.Set("Sec-Fetch-Site", "cross-site")
 		rec := httptest.NewRecorder()
