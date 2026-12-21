@@ -115,6 +115,9 @@ CREATE TABLE IF NOT EXISTS access_events (
     )
 );
 
+ALTER TABLE access_events ADD COLUMN IF NOT EXISTS role_at_event text
+    CHECK (role_at_event IN ('admin', 'employee', 'guest'));
+
 CREATE INDEX IF NOT EXISTS access_events_created_at
     ON access_events (created_at DESC);
 

@@ -21,11 +21,15 @@ func (h handler) scanPass(w http.ResponseWriter, r *http.Request) {
 	}
 	claims, err := qrpass.VerifyToken(h.qrSigner.PublicKey(), input.Token, time.Now())
 	if err != nil {
+		rejection := errQRPassUnavailable
 		if errors.Is(err, qrpass.ErrExpired) {
-			writeVisitError(w, errQRPassExpired)
-		} else {
-			writeVisitError(w, errQRPassUnavailable)
+			rejection = errQRPassExpired
 		}
+		if err := h.service.store.recordRejectedScan(r.Context(), claims.ID, claims.RoomID, accessReason(rejection)); err != nil {
+			serverError(w, err)
+			return
+		}
+		writeVisitError(w, rejection)
 		return
 	}
 	if err := h.service.enterWithPass(r.Context(), claims); err != nil {
