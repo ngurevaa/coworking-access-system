@@ -9,6 +9,10 @@ import {
 import type { IRoom } from '@/entities/room';
 import type { IUser } from '@/entities/user';
 
+import {
+    exitRoom,
+    getActiveVisit,
+} from '../api/passes';
 import { listRooms } from '../api/rooms';
 
 import { UiButton } from '@/shared/ui/button';
@@ -21,6 +25,32 @@ const selectedRoomId = ref<number | null>(readSelectedRoomId());
 const isLoading = ref(true);
 const error = ref('');
 let refreshTimer: number | undefined;
+
+const activeRoomId = ref<number>();
+const isExiting = ref(false);
+const visitError = ref('');
+
+async function loadVisit() {
+    try {
+        activeRoomId.value = (await getActiveVisit())?.roomId;
+    } catch (reason) {
+        visitError.value = (reason as Error).message;
+    }
+}
+
+async function endVisit() {
+    isExiting.value = true;
+    visitError.value = '';
+    try {
+        await exitRoom();
+        activeRoomId.value = undefined;
+        await loadRooms(true);
+    } catch (reason) {
+        visitError.value = (reason as Error).message;
+    } finally {
+        isExiting.value = false;
+    }
+}
 
 const selectedRoom = computed(() => rooms.value.find((room) => room.id === selectedRoomId.value));
 
@@ -80,6 +110,7 @@ function continueToPass() {
 }
 
 onMounted(() => {
+    void loadVisit();
     void loadRooms();
     refreshTimer = window.setInterval(() => void loadRooms(true), 15_000);
 });
@@ -105,6 +136,22 @@ onBeforeUnmount(() => {
                 Выберите помещение, куда хотите пройти.
             </p>
         </div>
+
+        <div
+            v-if="activeRoomId"
+            class="workspace__section workspace__section--stack"
+        >
+            <p>Активное посещение</p>
+            <UiButton
+                :loading="isExiting"
+                @click="endVisit"
+            >Выйти из помещения</UiButton>
+        </div>
+        <p
+            v-if="visitError"
+            class="page-error"
+            role="alert"
+        >{{ visitError }}</p>
 
         <p
             v-if="error"

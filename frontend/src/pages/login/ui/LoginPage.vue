@@ -112,6 +112,11 @@ function clearFieldError(field: keyof IRegisterPayload) {
                         {{ isRegistration ? 'Вернуться ко входу' : 'Зарегистрироваться' }}
                     </button>
                 </div>
+                <a
+                    v-if="isRegistration"
+                    class="login-page__scan-link"
+                    href="/scan"
+                >Эмулятор турникета</a>
             </template>
         </div>
     </section>
@@ -191,6 +196,12 @@ function clearFieldError(field: keyof IRegisterPayload) {
 
 .login-page__switch:disabled {
     opacity: 0.65;
+}
+
+.login-page__scan-link {
+    justify-self: start;
+    align-content: center;
+    min-height: 44px;
 }
 
 .login-page__success {
