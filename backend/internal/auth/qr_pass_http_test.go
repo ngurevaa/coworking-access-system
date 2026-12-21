@@ -98,6 +98,24 @@ func TestQRPassIssuancePostgres(t *testing.T) {
 	execute("INSERT INTO user_room_access (user_id, room_id) VALUES ($1, $2)", visitorID, roomID)
 	execute("INSERT INTO room_access_rules (room_id, role) VALUES ($1, 'employee')", roomID)
 
+	settings := `{"name":"Новая зона","capacity":5,"employeeReservedSeats":2}`
+	checkAPI(t, api, "POST /api/admin/rooms", settings, guest, http.StatusForbidden)
+	checkAPI(t, api, "POST /api/admin/rooms", settings, admin, http.StatusCreated)
+	checkAPI(t, api, "POST /api/admin/rooms", settings, admin, http.StatusConflict)
+	checkAPI(t, api, "POST /api/admin/rooms", `{"name":"Ошибка","capacity":2,"employeeReservedSeats":3}`, admin, http.StatusBadRequest)
+	var newRoomID int64
+	if err := db.QueryRow(ctx, "SELECT id FROM rooms WHERE name = 'Новая зона'").Scan(&newRoomID); err != nil {
+		t.Fatal(err)
+	}
+	newRoomRoute := fmt.Sprintf("/api/admin/rooms/%d", newRoomID)
+	checkAPI(t, api, "PATCH "+newRoomRoute, `{"name":"Рабочая зона","capacity":6,"employeeReservedSeats":3}`, admin, http.StatusNoContent)
+	newPassRoute := fmt.Sprintf("/api/rooms/%d/passes", newRoomID)
+	newPassResponse := checkAPI(t, api, "POST "+newPassRoute, "", guest, http.StatusCreated)
+	var newPass issuedQRPass
+	if err := json.Unmarshal(newPassResponse.Body.Bytes(), &newPass); err != nil {
+		t.Fatal(err)
+	}
+	checkAPI(t, api, "DELETE "+newPassRoute+"/"+newPass.PassID, "", guest, http.StatusNoContent)
 
 	// Both guests request the last guest seat at the same time.
 	start := make(chan struct{})
@@ -178,6 +196,8 @@ func TestQRPassIssuancePostgres(t *testing.T) {
 	execute("INSERT INTO user_room_access (user_id, room_id) VALUES ($1, $2)", guestID, roomID)
 	employeePass := issue(employee, employeeID)
 	checkAPI(t, api, route, "", admin, http.StatusConflict)
+	checkAPI(t, api, fmt.Sprintf("PATCH /api/admin/rooms/%d", roomID),
+		`{"name":"QR test room","capacity":1,"employeeReservedSeats":0}`, admin, http.StatusConflict)
 
 	checkAPI(t, api, cancelRoute(second), "", guest, http.StatusNoContent)
 	checkAPI(t, api, cancelRoute(second), "", guest, http.StatusNoContent)

@@ -55,16 +55,13 @@ CREATE TABLE IF NOT EXISTS room_access_rules (
     PRIMARY KEY (room_id, role)
 );
 
--- Update the original demo room in existing local databases while keeping its ID.
-UPDATE rooms
-SET name = 'Тихая зона', capacity = 6, employee_reserved_seats = 2
-WHERE name = 'Зона сотрудников' AND capacity = 8 AND employee_reserved_seats = 8
-    AND NOT EXISTS (SELECT 1 FROM rooms WHERE name = 'Тихая зона');
-
+-- Seed new databases without recreating rooms renamed in the admin panel.
 INSERT INTO rooms (name, capacity, employee_reserved_seats)
-VALUES
+SELECT name, capacity, reserved FROM (VALUES
     ('Общая рабочая зона', 20, 8),
     ('Тихая зона', 6, 2)
+) AS demo(name, capacity, reserved)
+WHERE NOT EXISTS (SELECT 1 FROM rooms)
 ON CONFLICT (name) DO NOTHING;
 
 INSERT INTO room_access_rules (room_id, role)
