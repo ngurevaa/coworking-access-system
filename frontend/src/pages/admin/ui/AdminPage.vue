@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AccessEventLog from './AccessEventLog.vue';
 import RoomManagement from './RoomManagement.vue';
 
 import {
@@ -35,7 +36,7 @@ const isLoading = ref(true);
 const error = ref('');
 const feedback = ref('');
 const activeDecision = ref<{ id: number; status: IDecideRequestPayload['status'] }>();
-const section = ref<'requests' | 'users' | 'rooms'>('requests');
+const section = ref<'requests' | 'users' | 'rooms' | 'events'>('requests');
 const selectedId = ref<number>();
 const isDetailOpen = ref(false);
 const requestTitle = useTemplateRef('requestTitle');
@@ -142,6 +143,11 @@ onMounted(refresh);
                 :aria-pressed="section === 'rooms'"
                 @click="section = 'rooms'"
             >Помещения</button>
+            <button
+                type="button"
+                :aria-pressed="section === 'events'"
+                @click="section = 'events'"
+            >Журнал событий</button>
         </div>
 
         <p
@@ -281,6 +287,7 @@ onMounted(refresh);
                 </div>
             </section>
         </div>
+        <AccessEventLog v-else-if="section === 'events'" />
         <RoomManagement v-else-if="section === 'rooms'" />
         <template v-else-if="section === 'users'">
             <div

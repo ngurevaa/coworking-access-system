@@ -18,12 +18,18 @@ var (
 func (s *Service) enterWithPass(ctx context.Context, claims qrpass.Claims) error {
 	pass, err := s.store.getQRPass(ctx, claims.ID)
 	if errors.Is(err, errQRPassNotFound) {
+		if err := s.store.recordRejectedScan(ctx, claims.ID, claims.RoomID, ReasonInvalidPass); err != nil {
+			return err
+		}
 		return errQRPassUnavailable
 	}
 	if err != nil {
 		return err
 	}
 	if pass.RoomID != claims.RoomID {
+		if err := s.store.recordRejectedScan(ctx, claims.ID, claims.RoomID, ReasonInvalidPass); err != nil {
+			return err
+		}
 		return errQRPassUnavailable
 	}
 

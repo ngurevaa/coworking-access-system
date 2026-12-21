@@ -117,6 +117,7 @@ erDiagram
 | `id` | bigint | PK, идентификатор события |
 | `user_id` | bigint / NULL | FK → `users.id` |
 | `room_id` | bigint / NULL | FK → `rooms.id` |
+| `role_at_event` | text / NULL | Роль пользователя на момент события |
 | `event_type` | text | entry или exit |
 | `success` | boolean | Результат прохода |
 | `reason` | text / NULL | Причина отказа |

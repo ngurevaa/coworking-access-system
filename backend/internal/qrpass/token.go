@@ -116,7 +116,7 @@ func VerifyToken(key ed25519.PublicKey, token string, now time.Time) (Claims, er
 	case claims.RoomID <= 0 || issued <= 0 || now.Before(claims.IssuedAt):
 		return Claims{}, ErrInvalidToken
 	case !now.Before(claims.ExpiresAt()):
-		return Claims{}, ErrExpired
+		return claims, ErrExpired
 	}
 	return claims, nil
 }

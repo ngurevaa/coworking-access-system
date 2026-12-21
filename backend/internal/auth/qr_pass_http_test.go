@@ -231,6 +231,34 @@ func TestQRPassIssuancePostgres(t *testing.T) {
 	checkAPI(t, api, "POST /api/rooms/exit", "", visitor, http.StatusOK)
 	checkAPI(t, api, cameraRoute, visitorBody, nil, http.StatusForbidden)
 
+	checkAPI(t, api, "POST /api/rooms/exit", "", visitor, http.StatusConflict)
+	expiredToken, _, err := signer.Sign(roomID, time.Now().Add(-time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkAPI(t, api, cameraRoute, fmt.Sprintf(`{"token":%q}`, expiredToken), nil, http.StatusConflict)
+	checkAPI(t, api, "GET /api/admin/access-events", "", guest, http.StatusForbidden)
+	checkAPI(t, api, "GET /api/admin/access-events?before=invalid", "", admin, http.StatusBadRequest)
+	response := checkAPI(t, api, "GET /api/admin/access-events", "", admin, http.StatusOK)
+	var events []adminAccessEvent
+	if err := json.Unmarshal(response.Body.Bytes(), &events); err != nil {
+		t.Fatal(err)
+	}
+	if len(events) < 2 || events[0].Reason == nil || *events[0].Reason != ReasonPassExpired ||
+		events[1].Reason == nil || *events[1].Reason != ReasonInvalidPass || events[1].Role == nil || *events[1].Role != "guest" {
+		t.Fatalf("unexpected access events: %+v", events)
+	}
+	for _, event := range events {
+		if event.EventType == EventExit && !event.Success {
+			t.Fatal("rejected exit should not appear in the access log")
+		}
+	}
+	previousPage := checkAPI(t, api, fmt.Sprintf("GET /api/admin/access-events?before=%d", events[0].ID), "", admin, http.StatusOK)
+	var older []adminAccessEvent
+	if err := json.Unmarshal(previousPage.Body.Bytes(), &older); err != nil || len(older) != len(events)-1 || older[0].ID != events[1].ID {
+		t.Fatalf("unexpected event page: %+v, %v", older, err)
+	}
+
 	var otherRoomID int64
 	if err := db.QueryRow(ctx, "SELECT id FROM rooms WHERE id <> $1 ORDER BY id LIMIT 1", roomID).Scan(&otherRoomID); err != nil {
 		t.Fatal(err)
