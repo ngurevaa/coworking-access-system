@@ -7,6 +7,7 @@ import {
 
 import {
     cancelRoomPass,
+    getActiveVisit,
     issueRoomPass,
 } from '../api/passes';
 import { listRooms } from '../api/rooms';
@@ -24,9 +25,11 @@ const isLoading = ref(false);
 const isLeaving = ref(false);
 const expired = ref(false);
 const error = ref('');
-
+const isInside = ref(false);
 let deadline: number | null = null;
 let timer: number | undefined;
+let visitTimer: number | undefined;
+let isCheckingVisit = false;
 let currentPassId: string | null = null;
 let pendingIssue: Promise<void> | undefined;
 
@@ -70,7 +73,7 @@ async function receivePass() {
         qrImage.value = qr.createDataURL(8, 32);
         updateTimer();
     } catch (reason) {
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && !isInside.value) {
             error.value = (reason as Error).message;
         }
     } finally {
@@ -123,15 +126,39 @@ function updateTimer() {
     }
 }
 
+async function checkVisit() {
+    if (isCheckingVisit || expired.value || isInside.value || error.value) {
+        return;
+    }
+    isCheckingVisit = true;
+    try {
+        const visit = await getActiveVisit(controller.signal);
+        if (visit?.roomId === roomId) {
+            isInside.value = true;
+            deadline = null;
+            qrImage.value = '';
+            currentPassId = null;
+            window.clearInterval(visitTimer);
+        }
+    } catch {
+        // The next check can recover without hiding the QR.
+    } finally {
+        isCheckingVisit = false;
+    }
+}
+
 onMounted(() => {
     void loadPass();
     timer = window.setInterval(updateTimer, 250);
+    void checkVisit();
+    visitTimer = window.setInterval(() => void checkVisit(), 2_000);
     document.addEventListener('visibilitychange', updateTimer);
 });
 
 onBeforeUnmount(() => {
     controller.abort();
     window.clearInterval(timer);
+    window.clearInterval(visitTimer);
     document.removeEventListener('visibilitychange', updateTimer);
 });
 </script>
@@ -158,7 +185,7 @@ onBeforeUnmount(() => {
                 <p
                     v-if="qrImage && remainingSeconds > 0"
                     class="page-note"
-                >Покажите QR-код на входе в помещение.</p>
+                >Покажите этот QR-код сканеру на входе.</p>
             </header>
 
             <div
@@ -168,6 +195,11 @@ onBeforeUnmount(() => {
             >
                 <p class="page-note">Снимаем резерв места…</p>
             </div>
+            <p
+                v-else-if="isInside"
+                class="page-feedback"
+                role="status"
+            >Вход разрешён</p>
             <template v-else-if="qrImage && remainingSeconds > 0">
                 <div class="pass-page__code">
                     <img

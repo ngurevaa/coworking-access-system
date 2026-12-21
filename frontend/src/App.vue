@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
     nextTick,
+    onMounted,
     useTemplateRef,
 } from 'vue';
 
@@ -8,10 +9,15 @@ import AccountPage from './pages/account';
 import AdminPage from './pages/admin';
 import type { ILoginPayload } from './pages/login';
 import LoginPage, { useLoginPage } from './pages/login';
-import RoomsPage, { RoomPassPage } from './pages/rooms';
+import RoomsPage, {
+    CameraScanPage,
+    RoomPassPage,
+} from './pages/rooms';
 import { UiButton } from '@/shared/ui/button';
 
-const session = useLoginPage();
+const currentPath = window.location.pathname.replace(/\/$/, '') || '/';
+const isScanPage = currentPath === '/scan';
+const session = useLoginPage(currentPath === '/register');
 const {
     user,
     error,
@@ -20,14 +26,17 @@ const {
     submitLogout,
 } = session;
 
-const currentPath = window.location.pathname.replace(/\/$/, '') || '/';
 const isAdminPage = currentPath === '/admin';
-const isRoomsPage = currentPath === '/' || currentPath === '/rooms';
+const isRoomsPage = currentPath === '/' || currentPath === '/rooms' || currentPath === '/register';
 const isAccountPage = currentPath === '/account';
 const passRoomId = Number(currentPath.match(/^\/rooms\/([1-9]\d*)\/pass$/)?.[1]);
 const isPassPage = Number.isSafeInteger(passRoomId) && passRoomId > 0;
 const main = useTemplateRef('main');
 const roomPass = useTemplateRef('roomPass');
+
+if (!isScanPage) {
+    onMounted(restoreSession);
+}
 
 async function signIn(payload: ILoginPayload) {
     await session.submitLogin(payload);
@@ -58,7 +67,7 @@ async function signOut() {
             <div class="workspace-shell__inner">
                 <p class="workspace-shell__brand">Коворкинг</p>
                 <nav
-                    v-if="user"
+                    v-if="user && !isScanPage"
                     class="workspace-shell__nav"
                     aria-label="Основное меню"
                 >
@@ -80,7 +89,7 @@ async function signOut() {
                     >Админка</a>
                 </nav>
                 <UiButton
-                    v-if="user"
+                    v-if="user && !isScanPage"
                     class="workspace-shell__logout"
                     variant="secondary"
                     :loading="isLoading"
@@ -96,8 +105,9 @@ async function signOut() {
             class="workspace-shell__content"
             tabindex="-1"
         >
+            <CameraScanPage v-if="isScanPage" />
             <LoginPage
-                v-if="!user"
+                v-else-if="!user"
                 :session="session"
                 @login="signIn"
             />

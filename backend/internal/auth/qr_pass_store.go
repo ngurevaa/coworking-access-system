@@ -54,6 +54,15 @@ func (s PostgresStore) issueQRPass(ctx context.Context, userID, roomID int64, di
 
 		// Read occupancy after the room lock, including outstanding reservations.
 		now := time.Now().UTC().Truncate(time.Millisecond)
+		if role != "admin" {
+			allowed, err := hasEntryWindow(ctx, tx, userID, roomID, now)
+			if err != nil {
+				return err
+			}
+			if !allowed {
+				return errEntryWindowRequired
+			}
+		}
 		rows, err := tx.Query(ctx, roomOccupancyQuery, role, userID, roomID, now)
 		if err != nil {
 			return err

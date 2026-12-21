@@ -3,14 +3,17 @@ package auth
 import (
 	"context"
 	"errors"
+	"github.com/jackc/pgx/v5/pgtype"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
 
 func (s PostgresStore) enterRoom(
 	ctx context.Context,
-	user User,
+	userID int64,
 	roomID int64,
+	passID [16]byte,
 ) (RoomVisit, error) {
 	tx, err := s.db.Begin(ctx)
 	if err != nil {
@@ -30,7 +33,7 @@ func (s PostgresStore) enterRoom(
 		FROM users
 		WHERE id = $1
 		FOR UPDATE
-	`, user.ID).Scan(&role, &active)
+	`, userID).Scan(&role, &active)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		operationErr = errUserInactive
@@ -74,7 +77,7 @@ func (s PostgresStore) enterRoom(
 			FROM room_visits
 			WHERE user_id = $1 AND exited_at IS NULL
 			LIMIT 1
-		`, user.ID).Scan(&activeVisitID)
+		`, userID).Scan(&activeVisitID)
 
 		if err == nil {
 			operationErr = errAlreadyInside
@@ -83,56 +86,50 @@ func (s PostgresStore) enterRoom(
 		}
 	}
 
-	// проверка права доступа
+	now := time.Now()
 	if operationErr == nil {
-		var allowed bool
-
+		var expiresAt time.Time
 		err = tx.QueryRow(ctx, `
-			SELECT
-				$1 = 'admin'
-				OR EXISTS (
-					SELECT 1
-					FROM room_access_rules
-					WHERE room_id = $2 AND role = $1
-				)
-				OR EXISTS (
-					SELECT 1
-					FROM user_room_access
-					WHERE room_id = $2 AND user_id = $3
-				)
-		`, role, roomID, user.ID).Scan(&allowed)
+            SELECT expires_at FROM qr_passes
+            WHERE id = $1 AND user_id = $2 AND room_id = $3
+              AND issued_at <= $4 AND used_at IS NULL AND revoked_at IS NULL
+            FOR UPDATE
+        `, pgtype.UUID{Bytes: passID, Valid: true}, userID, roomID, now).Scan(&expiresAt)
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			operationErr = errQRPassUnavailable
+		case err != nil:
+			return RoomVisit{}, err
+		case !now.Before(expiresAt):
+			operationErr = errQRPassExpired
+		}
+	}
 
+	if operationErr == nil && role != "admin" {
+		allowed, err := hasEntryWindow(ctx, tx, userID, roomID, now)
 		if err != nil {
 			return RoomVisit{}, err
 		}
 		if !allowed {
-			operationErr = errAccessDenied
+			operationErr = errEntryWindowRequired
 		}
 	}
 
-	// проврека общей вместимости и лимита для гостей.
 	if operationErr == nil {
-		var occupied int
-		var guestOccupied int
-
-		err = tx.QueryRow(ctx, `
-			SELECT
-				count(*)::integer,
-				count(*) FILTER (
-					WHERE role_at_entry = 'guest'
-				)::integer
-			FROM room_visits
-			WHERE room_id = $1 AND exited_at IS NULL
-		`, roomID).Scan(&occupied, &guestOccupied)
-
+		rows, err := tx.Query(ctx, roomOccupancyQuery, role, userID, roomID, now)
 		if err != nil {
 			return RoomVisit{}, err
 		}
-
-		if occupied >= capacity {
+		occupancy, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[roomOccupancy])
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			operationErr = errAccessDenied
+		case err != nil:
+			return RoomVisit{}, err
+		case occupancy.Occupied+occupancy.Held-occupancy.OwnHeld >= capacity:
 			operationErr = errRoomFull
-		} else if role == "guest" &&
-			guestOccupied >= capacity-reservedSeats {
+		case role == "guest" &&
+			occupancy.GuestOccupied+occupancy.GuestHeld-occupancy.OwnHeld >= capacity-reservedSeats:
 			operationErr = errGuestSeatsFull
 		}
 	}
@@ -147,7 +144,7 @@ func (s PostgresStore) enterRoom(
 		}
 
 		if err := insertAccessEvent(
-			ctx, tx, user.ID, eventRoomID,
+			ctx, tx, userID, eventRoomID,
 			EventEntry, false, &reason,
 		); err != nil {
 			return RoomVisit{}, err
@@ -160,6 +157,10 @@ func (s PostgresStore) enterRoom(
 		return RoomVisit{}, operationErr
 	}
 
+	if err := markQRPassUsed(ctx, tx, passID, now); err != nil {
+		return RoomVisit{}, err
+	}
+
 	// создание активного посещения
 	err = tx.QueryRow(ctx, `
 		INSERT INTO room_visits (
@@ -168,7 +169,7 @@ func (s PostgresStore) enterRoom(
 		VALUES ($1, $2, $3)
 		RETURNING id, user_id, room_id, role_at_entry,
 		          entered_at, exited_at
-	`, user.ID, roomID, role).Scan(
+	`, userID, roomID, role).Scan(
 		&visit.ID,
 		&visit.UserID,
 		&visit.RoomID,
@@ -182,7 +183,7 @@ func (s PostgresStore) enterRoom(
 
 	// успешное событие входа
 	if err := insertAccessEvent(
-		ctx, tx, user.ID, &roomID,
+		ctx, tx, userID, &roomID,
 		EventEntry, true, nil,
 	); err != nil {
 		return RoomVisit{}, err
@@ -193,6 +194,18 @@ func (s PostgresStore) enterRoom(
 	}
 
 	return visit, nil
+}
+
+func (s PostgresStore) activeVisit(ctx context.Context, userID int64) (*RoomVisit, error) {
+	var visit RoomVisit
+	err := s.db.QueryRow(ctx, `
+        SELECT id, user_id, room_id, role_at_entry, entered_at
+        FROM room_visits WHERE user_id = $1 AND exited_at IS NULL
+    `, userID).Scan(&visit.ID, &visit.UserID, &visit.RoomID, &visit.RoleAtEntry, &visit.EnteredAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &visit, err
 }
 
 func (s PostgresStore) exitRoom(
@@ -266,7 +279,11 @@ func accessReason(err error) string {
 		return "room_inactive"
 	case errors.Is(err, errUserInactive):
 		return ReasonUserInactive
-	case errors.Is(err, errAccessDenied):
+	case errors.Is(err, errQRPassUnavailable):
+		return ReasonInvalidPass
+	case errors.Is(err, errQRPassExpired):
+		return ReasonPassExpired
+	case errors.Is(err, errAccessDenied), errors.Is(err, errEntryWindowRequired):
 		return ReasonAccessDenied
 	case errors.Is(err, errRoomFull):
 		return ReasonRoomFull

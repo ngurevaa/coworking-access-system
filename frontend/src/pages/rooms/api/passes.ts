@@ -42,3 +42,21 @@ export async function cancelRoomPass(roomId: number, passId: string, signal: Abo
         signal,
     });
 }
+
+export async function scanRoomPass(token: string, signal: AbortSignal) {
+    await request('/api/rooms/scan', {
+        credentials: 'omit',
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+        signal,
+    });
+}
+
+export async function getActiveVisit(signal?: AbortSignal): Promise<{ roomId: number } | null> {
+    return (await request('/api/rooms/visit', { signal })).json();
+}
+
+export async function exitRoom(signal?: AbortSignal) {
+    await request('/api/rooms/exit', { method: 'POST', signal });
+}

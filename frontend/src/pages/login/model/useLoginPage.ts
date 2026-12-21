@@ -1,7 +1,4 @@
-import {
-    onMounted,
-    ref,
-} from 'vue';
+import { ref } from 'vue';
 
 import {
     getCurrentUser,
@@ -17,13 +14,13 @@ import type {
     IRegisterPayload,
 } from '../api/dto/auth';
 
-export function useLoginPage() {
+export function useLoginPage(initialRegistration = false) {
     const user = ref<ICurrentUserResponse>();
     const error = ref('');
     const isLoading = ref(true);
     const isRestoring = ref(true);
     const registrationError = ref<IRegisterFieldError>();
-    const isRegistration = ref(false);
+    const isRegistration = ref(initialRegistration);
     const registrationDone = ref(false);
     const hasSessionCheckFailed = ref(false);
 
@@ -80,6 +77,8 @@ export function useLoginPage() {
             if (!registrationError.value) {
                 isRegistration.value = false;
                 registrationDone.value = true;
+                await login({ email: payload.email, password: payload.password });
+                await readSession();
             }
         }, 'Нет связи с сервером. Проверьте подключение и попробуйте зарегистрироваться ещё раз');
     }
@@ -91,8 +90,6 @@ export function useLoginPage() {
             user.value = undefined;
         }, 'Не удалось выйти');
     }
-
-    onMounted(restoreSession);
 
     return {
         user,

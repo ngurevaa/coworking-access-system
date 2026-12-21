@@ -79,6 +79,18 @@ func (s *Signer) Sign(roomID int64, now time.Time) (string, Claims, error) {
 }
 
 func Verify(key ed25519.PublicKey, token string, roomID int64, now time.Time) (Claims, error) {
+	claims, err := VerifyToken(key, token, now)
+	if err != nil {
+		return Claims{}, err
+	}
+	if claims.RoomID != roomID {
+		return Claims{}, ErrWrongRoom
+	}
+	return claims, nil
+}
+
+// VerifyToken verifies a scanned pass when the room is determined by the token.
+func VerifyToken(key ed25519.PublicKey, token string, now time.Time) (Claims, error) {
 	if len(key) != ed25519.PublicKeySize {
 		return Claims{}, ErrInvalidKey
 	}
@@ -105,8 +117,6 @@ func Verify(key ed25519.PublicKey, token string, roomID int64, now time.Time) (C
 		return Claims{}, ErrInvalidToken
 	case !now.Before(claims.ExpiresAt()):
 		return Claims{}, ErrExpired
-	case claims.RoomID != roomID:
-		return Claims{}, ErrWrongRoom
 	}
 	return claims, nil
 }

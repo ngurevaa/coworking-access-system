@@ -21,6 +21,8 @@ func (h handler) issueQRPass(w http.ResponseWriter, r *http.Request, user User) 
 		fail(w, http.StatusUnauthorized, "Требуется вход")
 	case errors.Is(err, errRoomNotFound):
 		fail(w, http.StatusNotFound, "Помещение не найдено")
+	case errors.Is(err, errEntryWindowRequired):
+		fail(w, http.StatusForbidden, "Сейчас нет действующего допуска. Обратитесь к администратору")
 	case errors.Is(err, errRoomAccessDenied):
 		fail(w, http.StatusForbidden, "У вас нет доступа в это помещение")
 	case errors.Is(err, errAlreadyInside):
