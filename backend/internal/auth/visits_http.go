@@ -66,8 +66,6 @@ func writeVisitError(w http.ResponseWriter, err error) {
 		fail(w, http.StatusConflict, "Срок действия QR-пропуска истёк")
 	case errors.Is(err, errQRPassUnavailable):
 		fail(w, http.StatusForbidden, "QR-пропуск недействителен или уже использован")
-	case errors.Is(err, errEntryWindowRequired):
-		fail(w, http.StatusForbidden, "Сейчас нет действующего допуска. Обратитесь к администратору")
 	case errors.Is(err, errRoomNotFound):
 		fail(w, http.StatusNotFound, "Помещение не найдено")
 	case errors.Is(err, errRoomInactive):

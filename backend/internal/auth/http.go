@@ -53,7 +53,7 @@ func Register(mux *http.ServeMux, service *Service, secure bool, signer *qrpass.
 	private("GET /api/admin/users", "admin", h.listUsers)
 	private("GET /api/admin/employee-requests", "admin", h.listRequests)
 	private("PATCH /api/admin/employee-requests/{id}", "admin", h.decideRequest)
-	private("POST /api/admin/entry-windows", "admin", h.grantEntryWindow)
+
 	api.HandleFunc("POST /api/rooms/scan", h.scanPass)
 	private("GET /api/rooms/visit", anyRole, h.activeVisit)
 	private("POST /api/rooms/exit", anyRole, h.exitRoom)

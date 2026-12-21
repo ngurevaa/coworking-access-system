@@ -142,13 +142,3 @@ CREATE INDEX IF NOT EXISTS qr_passes_user_id ON qr_passes (user_id);
 CREATE INDEX IF NOT EXISTS qr_passes_room_id ON qr_passes (room_id);
 CREATE INDEX IF NOT EXISTS qr_passes_active_room_expiry
     ON qr_passes (room_id, expires_at) WHERE used_at IS NULL AND revoked_at IS NULL;
-
-
-CREATE TABLE IF NOT EXISTS room_entry_windows (
-    user_id bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    room_id bigint NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
-    starts_at timestamptz NOT NULL,
-    ends_at timestamptz NOT NULL,
-    PRIMARY KEY (user_id, room_id, starts_at),
-    CHECK (starts_at < ends_at)
-);
