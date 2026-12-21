@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import EntryWindowForm from './EntryWindowForm.vue';
-
 import {
     computed,
     nextTick,
@@ -35,7 +33,7 @@ const isLoading = ref(true);
 const error = ref('');
 const feedback = ref('');
 const activeDecision = ref<{ id: number; status: IDecideRequestPayload['status'] }>();
-const section = ref<'requests' | 'users' | 'entry-windows'>('requests');
+const section = ref<'requests' | 'users'>('requests');
 const selectedId = ref<number>();
 const isDetailOpen = ref(false);
 const requestTitle = useTemplateRef('requestTitle');
@@ -137,12 +135,7 @@ onMounted(refresh);
             >
                 Пользователи
             </button>
-            <button
-                type="button"
-                :aria-pressed="section === 'entry-windows'"
-                @click="section = 'entry-windows'"
-            >Допуски</button>
-        </div>
+            </div>
 
         <p
             v-if="error"
@@ -281,10 +274,6 @@ onMounted(refresh);
                 </div>
             </section>
         </div>
-        <EntryWindowForm
-            v-else-if="section === 'entry-windows'"
-            :users="users"
-        />
         <template v-else-if="section === 'users'">
             <div
                 v-if="users.length"

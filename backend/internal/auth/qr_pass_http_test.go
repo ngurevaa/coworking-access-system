@@ -98,18 +98,6 @@ func TestQRPassIssuancePostgres(t *testing.T) {
 	execute("INSERT INTO user_room_access (user_id, room_id) VALUES ($1, $2)", visitorID, roomID)
 	execute("INSERT INTO room_access_rules (room_id, role) VALUES ($1, 'employee')", roomID)
 
-	grant := func(id int64, startsAt, endsAt time.Time, cookie *http.Cookie, code int) {
-		body := fmt.Sprintf(`{"userId":%d,"roomId":%d,"startsAt":%q,"endsAt":%q}`,
-			id, roomID, startsAt.Format(time.RFC3339Nano), endsAt.Format(time.RFC3339Nano))
-		checkAPI(t, api, "POST /api/admin/entry-windows", body, cookie, code)
-	}
-	now := time.Now().UTC()
-	grant(guestID, now.Add(-time.Hour), now.Add(time.Hour), guest, http.StatusForbidden)
-	grant(guestID, now.Add(time.Hour), now.Add(2*time.Hour), admin, http.StatusCreated)
-	checkAPI(t, api, route, "", guest, http.StatusForbidden)
-	for _, id := range []int64{guestID, employeeID, visitorID} {
-		grant(id, now.Add(-time.Hour), now.Add(time.Hour), admin, http.StatusCreated)
-	}
 
 	// Both guests request the last guest seat at the same time.
 	start := make(chan struct{})
@@ -181,13 +169,13 @@ func TestQRPassIssuancePostgres(t *testing.T) {
 		t.Fatalf("incorrect availability for owner or other user: %+v, %+v", ownerRoom, otherRoom)
 	}
 	checkAPI(t, api, route, "", visitor, http.StatusConflict)
-	execute("DELETE FROM room_entry_windows WHERE user_id = $1 AND room_id = $2", guestID, roomID)
+	execute("DELETE FROM user_room_access WHERE user_id = $1 AND room_id = $2", guestID, roomID)
 	checkAPI(t, api, route, "", guest, http.StatusForbidden)
 	active, err := store.getQRPass(ctx, second.ID)
 	if err != nil || active.RevokedAt != nil {
 		t.Fatalf("failed issuance revoked previous pass: %+v, %v", active, err)
 	}
-	grant(guestID, now.Add(-time.Hour), now.Add(time.Hour), admin, http.StatusCreated)
+	execute("INSERT INTO user_room_access (user_id, room_id) VALUES ($1, $2)", guestID, roomID)
 	employeePass := issue(employee, employeeID)
 	checkAPI(t, api, route, "", admin, http.StatusConflict)
 
@@ -202,9 +190,9 @@ func TestQRPassIssuancePostgres(t *testing.T) {
 	cameraRoute := "POST /api/rooms/scan"
 	visitorBody := fmt.Sprintf(`{"token":%q}`, tokens[visitorPass.ID])
 	checkAPI(t, api, cameraRoute, `{"token":"wrong-qr"}`, nil, http.StatusForbidden)
-	execute("DELETE FROM room_entry_windows WHERE user_id = $1 AND room_id = $2", visitorID, roomID)
+	execute("DELETE FROM user_room_access WHERE user_id = $1 AND room_id = $2", visitorID, roomID)
 	checkAPI(t, api, cameraRoute, visitorBody, nil, http.StatusForbidden)
-	grant(visitorID, now.Add(-time.Hour), now.Add(time.Hour), admin, http.StatusCreated)
+	execute("INSERT INTO user_room_access (user_id, room_id) VALUES ($1, $2)", visitorID, roomID)
 	execute("UPDATE rooms SET capacity = 1 WHERE id = $1", roomID)
 	checkAPI(t, api, cameraRoute, visitorBody, nil, http.StatusConflict)
 	execute("UPDATE rooms SET capacity = 2 WHERE id = $1", roomID)

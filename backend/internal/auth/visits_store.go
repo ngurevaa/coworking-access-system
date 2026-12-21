@@ -105,16 +105,6 @@ func (s PostgresStore) enterRoom(
 		}
 	}
 
-	if operationErr == nil && role != "admin" {
-		allowed, err := hasEntryWindow(ctx, tx, userID, roomID, now)
-		if err != nil {
-			return RoomVisit{}, err
-		}
-		if !allowed {
-			operationErr = errEntryWindowRequired
-		}
-	}
-
 	if operationErr == nil {
 		rows, err := tx.Query(ctx, roomOccupancyQuery, role, userID, roomID, now)
 		if err != nil {
@@ -283,7 +273,7 @@ func accessReason(err error) string {
 		return ReasonInvalidPass
 	case errors.Is(err, errQRPassExpired):
 		return ReasonPassExpired
-	case errors.Is(err, errAccessDenied), errors.Is(err, errEntryWindowRequired):
+	case errors.Is(err, errAccessDenied):
 		return ReasonAccessDenied
 	case errors.Is(err, errRoomFull):
 		return ReasonRoomFull
