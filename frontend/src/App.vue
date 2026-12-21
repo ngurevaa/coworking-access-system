@@ -14,6 +14,7 @@ import RoomsPage, {
     RoomPassPage,
 } from './pages/rooms';
 import { UiButton } from '@/shared/ui/button';
+import HistoryPage from './pages/history/ui/HistoryPage.vue';
 
 const currentPath = window.location.pathname.replace(/\/$/, '') || '/';
 const isScanPage = currentPath === '/scan';
@@ -29,6 +30,7 @@ const {
 const isAdminPage = currentPath === '/admin';
 const isRoomsPage = currentPath === '/' || currentPath === '/rooms' || currentPath === '/register';
 const isAccountPage = currentPath === '/account';
+const isHistoryPage = currentPath === '/history';
 const passRoomId = Number(currentPath.match(/^\/rooms\/([1-9]\d*)\/pass$/)?.[1]);
 const isPassPage = Number.isSafeInteger(passRoomId) && passRoomId > 0;
 const main = useTemplateRef('main');
@@ -81,6 +83,11 @@ async function signOut() {
                         :aria-current="isAccountPage ? 'page' : undefined"
                         @click="roomPass?.leave($event)"
                     >Личный кабинет</a>
+                    <a
+                        href="/history"
+                        :aria-current="isHistoryPage ? 'page' : undefined"
+                        @click="roomPass?.leave($event)"
+                    >История</a>
                     <a
                         v-if="user.role === 'admin'"
                         href="/admin"
@@ -135,6 +142,7 @@ async function signOut() {
                     @refresh-user="restoreSession"
                 />
                 <AdminPage v-else-if="isAdminPage && user.role === 'admin'" />
+                <HistoryPage v-else-if="isHistoryPage"/>
                 <div
                     v-else
                     class="workspace"

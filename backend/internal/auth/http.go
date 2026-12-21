@@ -50,7 +50,6 @@ func Register(mux *http.ServeMux, service *Service, secure bool, signer *qrpass.
 	private("DELETE /api/rooms/{roomId}/passes/{passId}", anyRole, h.cancelQRPass)
 	private("GET /api/employee-request", anyRole, h.getRequest)
 	private("POST /api/employee-request", "guest", h.submitRequest)
-	private("GET /api/admin/access-events", "admin", h.listAccessEvents)
 	private("GET /api/admin/users", "admin", h.listUsers)
 	private("GET /api/admin/employee-requests", "admin", h.listRequests)
 	private("PATCH /api/admin/employee-requests/{id}", "admin", h.decideRequest)
@@ -59,6 +58,8 @@ func Register(mux *http.ServeMux, service *Service, secure bool, signer *qrpass.
 	api.HandleFunc("POST /api/rooms/scan", h.scanPass)
 	private("GET /api/rooms/visit", anyRole, h.activeVisit)
 	private("POST /api/rooms/exit", anyRole, h.exitRoom)
+	private("GET /api/visits", anyRole, h.getVisits)
+	private("GET /api/access-events", anyRole, h.getAccessEvents)
 }
 
 func (h handler) login(w http.ResponseWriter, r *http.Request) {
