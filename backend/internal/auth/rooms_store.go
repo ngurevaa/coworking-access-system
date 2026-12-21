@@ -50,7 +50,10 @@ const roomOccupancyQuery = `
 				SELECT 1
 				FROM user_room_access ura
 				WHERE ura.room_id = r.id AND ura.user_id = $2
-			)
+            ) OR EXISTS (
+                SELECT 1 FROM room_entry_windows ew WHERE ew.room_id = r.id AND ew.user_id = $2
+                AND ew.starts_at <= $4 AND ew.ends_at > $4
+            )
 		)
 		ORDER BY r.id
 	`

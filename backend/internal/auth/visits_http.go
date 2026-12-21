@@ -3,27 +3,47 @@ package auth
 import (
 	"errors"
 	"net/http"
-	"strconv"
+	"time"
+
+	"github.com/ngurevaa/coworking-access-system/backend/internal/qrpass"
 )
 
-func (h handler) enterRoom(
-	w http.ResponseWriter,
-	r *http.Request,
-	user User,
-) {
-	roomID, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil || roomID <= 0 {
-		fail(w, http.StatusBadRequest, "Некорректный ID помещения")
+func (h handler) scanPass(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Token string `json:"token"`
+	}
+	if !readJSON(w, r, &input) {
 		return
 	}
-
-	visit, err := h.service.enterRoom(r.Context(), user, roomID)
+	if h.qrSigner == nil {
+		fail(w, http.StatusServiceUnavailable, "Проверка QR недоступна")
+		return
+	}
+	claims, err := qrpass.VerifyToken(h.qrSigner.PublicKey(), input.Token, time.Now())
 	if err != nil {
+		if errors.Is(err, qrpass.ErrExpired) {
+			writeVisitError(w, errQRPassExpired)
+		} else {
+			writeVisitError(w, errQRPassUnavailable)
+		}
+		return
+	}
+	if err := h.service.enterWithPass(r.Context(), claims); err != nil {
 		writeVisitError(w, err)
 		return
 	}
 
-	respond(w, http.StatusCreated, visit)
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h handler) activeVisit(w http.ResponseWriter, r *http.Request, user User) {
+	visit, err := h.service.store.activeVisit(r.Context(), user.ID)
+	if err != nil {
+		serverError(w, err)
+		return
+	}
+	respond(w, http.StatusOK, visit)
 }
 
 func (h handler) exitRoom(
@@ -42,6 +62,12 @@ func (h handler) exitRoom(
 
 func writeVisitError(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, errQRPassExpired):
+		fail(w, http.StatusConflict, "Срок действия QR-пропуска истёк")
+	case errors.Is(err, errQRPassUnavailable):
+		fail(w, http.StatusForbidden, "QR-пропуск недействителен или уже использован")
+	case errors.Is(err, errEntryWindowRequired):
+		fail(w, http.StatusForbidden, "Сейчас нет действующего допуска. Обратитесь к администратору")
 	case errors.Is(err, errRoomNotFound):
 		fail(w, http.StatusNotFound, "Помещение не найдено")
 	case errors.Is(err, errRoomInactive):
